@@ -506,6 +506,257 @@ p {
 .hero-slide img {
   animation: hero-in 1.4s var(--ease-out-expo) both;
 }
+/*
+ * Opening dial (Intro.tsx). Shown only while <html> has .intro-play, which the pre-paint
+ * script sets on a first visit to the home page. Timeline from first paint:
+ *   0.00–0.85s  minute track draws clockwise, bezel numerals click round
+ *   0.20–1.80s  seconds hand runs one lap as the chronograph ring fills
+ *   0.35–1.85s  hour and minute hands spin and settle at 10:10
+ *   0.70–1.30s  monogram, name and line arrive
+ * then the dial lifts away (.is-out) while the hero's own entrance plays underneath.
+ */
+.intro {
+  --intro-accent: var(--primary);
+  --intro-spin: cubic-bezier(0.65, 0, 0.35, 1);
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  place-items: center;
+  background: var(--background);
+  color: var(--foreground);
+  /* Failsafe: if the page script never runs, the overlay still gets out of the way. */
+  animation: intro-gone 0.6s ease 5s forwards;
+}
+html.light .intro {
+  --intro-accent: oklch(0.6 0.1 52);
+}
+html.intro-play .intro {
+  display: grid;
+}
+html.intro-hold {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+/* The hero waits behind the dial, then makes its entrance as the dial lifts. */
+html.intro-hold .hero-title,
+html.intro-hold .hero-slide img {
+  animation-play-state: paused;
+}
+
+.intro-stack {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.5rem, 4vh, 2.5rem);
+  transition:
+    transform 0.7s var(--ease-out-expo),
+    opacity 0.45s ease;
+}
+.intro-dial {
+  position: relative;
+  width: min(64vw, 44vh, 300px);
+  aspect-ratio: 1;
+}
+/* Only the parts that spin; ticks and the lap ring carry their own rotate() attribute. */
+.intro-bezel,
+.intro-hand {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+}
+
+.intro-ring {
+  fill: none;
+  stroke: color-mix(in oklab, var(--foreground) 14%, transparent);
+  stroke-width: 1;
+  animation: intro-fade 0.5s ease both;
+}
+.intro-lap {
+  fill: none;
+  stroke: var(--intro-accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: intro-lap 1.6s var(--intro-spin) 0.2s forwards;
+}
+
+.intro-tick {
+  stroke: color-mix(in oklab, var(--foreground) 38%, transparent);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: intro-fade 0.35s ease forwards;
+  animation-delay: calc(var(--i) * 14ms);
+}
+.intro-tick.is-hour {
+  stroke: var(--foreground);
+  stroke-width: 2.4;
+}
+.intro-tick.is-top {
+  stroke: var(--intro-accent);
+  stroke-width: 3.2;
+}
+
+.intro-bezel {
+  animation: intro-bezel 0.95s cubic-bezier(0.34, 1.4, 0.64, 1) 0.15s both;
+}
+.intro-num {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.06em;
+  fill: color-mix(in oklab, var(--foreground) 55%, transparent);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.intro-num.is-top {
+  fill: var(--intro-accent);
+}
+
+.intro-hand {
+  stroke-linecap: round;
+}
+.intro-hour {
+  stroke: var(--foreground);
+  stroke-width: 4;
+  animation: intro-hour 1.5s var(--ease-out-expo) 0.35s both;
+}
+.intro-minute {
+  stroke: var(--foreground);
+  stroke-width: 2.6;
+  animation: intro-minute 1.5s var(--ease-out-expo) 0.35s both;
+}
+.intro-second {
+  stroke: var(--intro-accent);
+  fill: var(--intro-accent);
+  stroke-width: 1.1;
+  animation:
+    intro-fade 0.3s ease 0.2s both,
+    intro-lap-hand 1.6s var(--intro-spin) 0.2s both;
+}
+.intro-cap {
+  fill: var(--intro-accent);
+  animation: intro-fade 0.3s ease 0.35s both;
+}
+.intro-pin {
+  fill: var(--background);
+  animation: intro-fade 0.3s ease 0.35s both;
+}
+
+.intro-mark {
+  position: absolute;
+  left: 50%;
+  top: 27%;
+  height: 11%;
+  width: auto;
+  translate: -50% 0;
+  animation: intro-rise 0.6s var(--ease-out-expo) 0.7s both;
+}
+.intro-type {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.intro-name {
+  font-size: clamp(0.95rem, 2.4vw, 1.15rem);
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  margin-right: -0.34em; /* optical centring: tracking adds space after the last letter */
+  animation: intro-name 0.9s var(--ease-out-expo) 0.9s both;
+}
+.intro-tag {
+  font-size: clamp(0.9rem, 2.2vw, 1rem);
+  color: var(--muted-foreground);
+  animation: intro-rise 0.6s var(--ease-out-expo) 1.15s both;
+}
+
+.intro.is-out {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s ease 0.1s,
+    visibility 0s linear 0.7s;
+}
+.intro.is-out .intro-stack {
+  transform: scale(1.06);
+  opacity: 0;
+}
+
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-name {
+  from {
+    opacity: 0;
+    letter-spacing: 0.6em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.34em;
+  }
+}
+@keyframes intro-lap {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes intro-lap-hand {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes intro-bezel {
+  from {
+    opacity: 0;
+    transform: rotate(-36deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 10:10, the pose watches are photographed in: hour hand just past ten, minute hand on two. */
+@keyframes intro-hour {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(305deg);
+  }
+}
+@keyframes intro-minute {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(420deg);
+  }
+}
+@keyframes intro-gone {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

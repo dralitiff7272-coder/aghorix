@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { Intro } from "../components/aghorix/Intro";
 import { reportRuntimeError } from "../lib/error-reporting";
 
 function NotFoundComponent() {
@@ -122,7 +123,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-const THEME_SCRIPT = `try{var q=new URLSearchParams(location.search).get("theme");var t=q||localStorage.getItem("agx-theme");if(t==="light")document.documentElement.classList.add("light")}catch(e){}`;
+// Also decides, before first paint, whether the opening dial plays: on every full page load,
+// never with reduced motion, never with ?intro=0 (screenshots).
+const THEME_SCRIPT = `try{var d=document.documentElement,p=new URLSearchParams(location.search),q=p.get("theme");var t=q||localStorage.getItem("agx-theme");if(t==="light")d.classList.add("light");if(p.get("intro")!=="0"&&!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("intro-play","intro-hold")}catch(e){}`;
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -147,6 +150,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      {/* Opening watch dial, shown on every full page load. */}
+      <Intro />
     </QueryClientProvider>
   );
 }
