@@ -1,110 +1,205 @@
-import { useState } from "react";
-import { Menu, Moon, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Heart, Menu, Moon, Search, ShoppingBag, Sun } from "lucide-react";
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "./brand";
 import { useTheme } from "./hooks";
+import { ANNOUNCEMENTS } from "./shop-content";
+import { shop, useShop } from "./store";
+import type { CollectionFilter } from "./watches";
 
-const LEFT = [
-  { href: "#collection", label: "Watches" },
-  { href: "#details", label: "Details" },
-];
-const RIGHT = [
-  { href: "#story", label: "Our Story" },
-  { href: "#craft", label: "Craft" },
+/** Thin offer bar above the navigation; on small screens the offers rotate. */
+function AnnouncementBar() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setI((n) => (n + 1) % ANNOUNCEMENTS.length), 3500);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <div className="bg-announce text-on-announce">
+      <p className="mx-auto hidden max-w-[1440px] items-center justify-center gap-4 px-6 py-2 text-[12px] font-medium md:flex">
+        {ANNOUNCEMENTS.map((a, k) => (
+          <span key={a} className="flex items-center gap-4">
+            {k > 0 && <span className="h-1 w-1 rounded-full bg-current opacity-50" />}
+            {a}
+          </span>
+        ))}
+      </p>
+      <p
+        key={i}
+        aria-live="off"
+        className="animate-in fade-in px-6 py-2 text-center text-[12px] font-medium duration-500 md:hidden"
+      >
+        {ANNOUNCEMENTS[i]}
+      </p>
+    </div>
+  );
+}
+
+function CountBadge({ n }: { n: number }) {
+  if (!n) return null;
+  return (
+    <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold px-1 font-mono text-[10px] font-medium text-on-gold">
+      {n}
+    </span>
+  );
+}
+
+type NavItem = { label: string; href: string; filter?: CollectionFilter };
+
+const NAV: NavItem[] = [
+  { label: "Home", href: "#top" },
+  { label: "Men", href: "#collection", filter: "Men" },
+  { label: "Women", href: "#collection", filter: "Women" },
+  { label: "New Arrivals", href: "#collection", filter: "New" },
+  { label: "Best Sellers", href: "#collection", filter: "Bestseller" },
+  { label: "Contact Us", href: "#contact" },
 ];
 
-export function Header({ scrolled, onEnquire }: { scrolled: boolean; onEnquire: () => void }) {
+export function Header({
+  scrolled,
+  onPick,
+  home = true,
+}: {
+  scrolled: boolean;
+  /** False on other pages: section links then lead back to the home page. */
+  home?: boolean;
+  /** Filters the collection and scrolls to it. */
+  onPick: (f: CollectionFilter) => void;
+}) {
   const [open, setOpen] = useState(false);
   const { theme, toggle } = useTheme();
+  const cartCount = useShop((s) => s.cart.reduce((n, l) => n + l.qty, 0));
+  const wishCount = useShop((s) => s.wishlist.length);
+  const iconBtn =
+    "relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground/80 transition hover:bg-foreground/5 hover:text-foreground";
+
+  const at = (href: string) => (home ? href : `/${href}`);
+  const go = (item: NavItem) => (e: React.MouseEvent) => {
+    const fromMenu = open;
+    setOpen(false);
+    if (item.filter !== undefined) {
+      e.preventDefault();
+      const f = item.filter;
+      // Let the mobile sheet release its scroll lock before scrolling to the collection.
+      if (fromMenu) window.setTimeout(() => onPick(f), 350);
+      else onPick(f);
+    }
+  };
+
   const link =
-    "relative text-[11px] uppercase tracking-[0.3em] text-foreground/75 transition-colors hover:text-foreground after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all hover:after:w-full";
+    "relative whitespace-nowrap text-[13px] text-foreground/70 transition-colors duration-300 hover:text-foreground after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-500 after:ease-out-expo hover:after:scale-x-100";
 
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-500",
+        "fixed inset-x-0 top-0 z-50 text-foreground transition-[background-color,border-color] duration-500",
         scrolled
-          ? "border-b border-foreground/10 bg-background/75 py-3 backdrop-blur-xl"
-          : "border-b border-transparent py-6",
+          ? "border-b border-foreground/10 bg-background/80 backdrop-blur-xl backdrop-saturate-150"
+          : // Over the dark showcase hero the bar stays dark and frosts over the stage circles.
+            "stage-dark border-b border-white/5 bg-header-bar backdrop-blur-xl",
       )}
     >
-      <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-6 md:px-10">
-        <div className="flex items-center gap-10">
-          <button
-            onClick={() => setOpen(true)}
-            aria-label="Open menu"
-            className="text-foreground/80 transition hover:text-gold-ink lg:hidden"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-          <nav className="hidden items-center gap-10 lg:flex">
-            {LEFT.map((l) => (
-              <a key={l.href} href={l.href} className={link}>
-                {l.label}
-              </a>
-            ))}
-          </nav>
+      <div
+        className={cn(
+          "grid transition-[grid-template-rows] duration-500 ease-out-expo",
+          scrolled ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
+        )}
+      >
+        <div className="overflow-hidden">
+          <AnnouncementBar />
         </div>
-
-        <a href="#top" aria-label="AGHORIX home">
+      </div>
+      <div
+        className={cn(
+          "mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 transition-[padding] duration-500 md:px-10",
+          scrolled ? "py-3" : "py-4",
+        )}
+      >
+        <a href={home ? "#top" : "/"} aria-label="AG HORIX home" className="shrink-0">
           <Wordmark />
         </a>
 
-        <div className="flex items-center justify-end gap-5 lg:gap-10">
-          <nav className="hidden items-center gap-10 lg:flex">
-            {RIGHT.map((l) => (
-              <a key={l.href} href={l.href} className={link}>
-                {l.label}
+        <div className="flex items-center gap-0.5 sm:gap-1.5 xl:gap-2">
+          <nav aria-label="Main" className="mr-4 hidden items-center gap-7 xl:flex">
+            {NAV.map((item) => (
+              <a key={item.label} href={at(item.href)} onClick={go(item)} className={link}>
+                {item.label}
               </a>
             ))}
           </nav>
+          <button
+            onClick={() => shop.open("search")}
+            aria-label="Search watches"
+            className={iconBtn}
+          >
+            <Search className="h-[18px] w-[18px]" />
+          </button>
+          <button
+            onClick={() => shop.open("wishlist")}
+            aria-label={`Wishlist, ${wishCount} saved`}
+            className={iconBtn}
+          >
+            <Heart className="h-[18px] w-[18px]" />
+            <CountBadge n={wishCount} />
+          </button>
+          <button
+            onClick={() => shop.open("cart")}
+            aria-label={`Cart, ${cartCount} items`}
+            className={iconBtn}
+          >
+            <ShoppingBag className="h-[18px] w-[18px]" />
+            <CountBadge n={cartCount} />
+          </button>
           <button
             onClick={toggle}
             aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             title={theme === "light" ? "Dark theme" : "Light theme"}
-            className="grid h-9 w-9 place-items-center rounded-full border border-foreground/15 text-foreground/80 transition hover:border-gold hover:text-gold-ink"
+            className="hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-foreground/15 min-[400px]:grid text-foreground/80 transition hover:border-gold hover:text-gold-ink"
           >
-            {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            {/* Chosen by CSS so the right icon shows from the first paint. */}
+            <Moon className="hidden h-4 w-4 light:block" />
+            <Sun className="h-4 w-4 light:hidden" />
           </button>
           <button
-            onClick={onEnquire}
-            className="hidden border border-gold/60 px-5 py-2.5 text-[10px] uppercase tracking-[0.3em] text-gold-ink transition hover:bg-gold hover:text-on-gold light:rounded-full light:border-foreground light:bg-foreground light:text-background light:hover:border-gold sm:inline-block"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            className="-mr-2 grid h-11 w-11 place-items-center text-foreground/80 transition hover:text-gold-ink xl:hidden"
           >
-            Enquire
+            <Menu className="h-5 w-5" />
           </button>
         </div>
       </div>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-[85vw] max-w-sm border-foreground/10 bg-ink">
+        <SheetContent side="right" className="w-[86vw] max-w-sm border-foreground/10 bg-ink">
           <SheetTitle className="sr-only">Menu</SheetTitle>
           <div className="mt-10">
             <Wordmark />
           </div>
-          <nav className="mt-14 flex flex-col gap-7">
-            {[...LEFT, ...RIGHT].map((l, i) => (
+          <button
+            onClick={toggle}
+            className="mt-10 inline-flex h-11 items-center gap-3 rounded-full border border-foreground/15 px-5 text-sm text-foreground/85 transition hover:border-gold hover:text-gold-ink"
+          >
+            {/* Chosen by CSS so the right icon shows from the first paint. */}
+            <Moon className="hidden h-4 w-4 light:block" />
+            <Sun className="h-4 w-4 light:hidden" />
+            {theme === "light" ? "Dark theme" : "Light theme"}
+          </button>
+          <nav aria-label="Mobile" className="mt-10 flex flex-col gap-7">
+            {NAV.map((item) => (
               <a
-                key={l.href}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                className="flex items-baseline gap-4 font-display text-3xl font-light text-foreground transition hover:text-gold-ink"
+                key={item.label}
+                href={at(item.href)}
+                onClick={go(item)}
+                className="font-display text-3xl text-foreground transition hover:text-gold-ink"
               >
-                <span className="text-xs text-gold-ink">0{i + 1}</span>
-                {l.label}
+                {item.label}
               </a>
             ))}
           </nav>
-          <button
-            onClick={() => {
-              setOpen(false);
-              onEnquire();
-            }}
-            className="mt-14 w-full bg-gold py-4 text-xs uppercase tracking-[0.3em] text-on-gold"
-          >
-            Private enquiry
-          </button>
         </SheetContent>
       </Sheet>
     </header>

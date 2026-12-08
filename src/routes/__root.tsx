@@ -11,7 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
+import { reportRuntimeError } from "../lib/error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -39,7 +39,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportRuntimeError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
@@ -81,34 +81,39 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AGHORIX — Engineered Beyond Time" },
+      { title: "AG HORIX — Wear the hour. Hear the moment." },
       {
         name: "description",
         content:
-          "AGHORIX timepieces: precision-built watches with sapphire crystal, skeleton movements and hand-finished cases.",
+          "AG HORIX watches, Lahore. Precision on your wrist, style in every detail: automatic skeletons, classic dress watches and jewellery pieces.",
       },
-      { name: "author", content: "AGHORIX" },
-      { name: "theme-color", content: "#111010" },
-      { property: "og:title", content: "AGHORIX — Engineered Beyond Time" },
+      { name: "author", content: "AG HORIX" },
+      { name: "theme-color", content: "#2f2f2f" },
+      { property: "og:title", content: "AG HORIX — Wear the hour. Hear the moment." },
       {
         property: "og:description",
-        content: "Precision is not an accident. It is a discipline.",
+        content: "Precision on your wrist, style in every detail.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap",
-      },
+      // The two faces the first screen needs, fetched in parallel with the CSS.
+      ...["montserrat-latin", "bodoni-moda-latin"].map((f) => ({
+        rel: "preload",
+        href: `/fonts/${f}.woff2`,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous" as const,
+      })),
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", href: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
   shellComponent: RootShell,

@@ -1,24 +1,27 @@
-# Aghorix Product Stories
+# AG HORIX
 
-i need website in story telling design with scrolling ...NAME IS AGHORIX ..I HAVE ADDED PRODUCT IMAGES BUT MODIFY THEM AND CLEAN THEM AND GENERATE THEM LIKE BEST PHOTO SHOTS FOR PRODUCTS AND ADD THEM  ..AND WEBSITE THEME IS SHOWN IN SS AS WELL ...BUT IT MUS TBE PROFESSIOAL AND AMAZING WEBSITE AND FUTURISTIC AND MODERN..GENERATE THE NEXT.JS FRONT END ONLY  ..
+_Wear the hour. Hear the moment._
 
-This project was built with [Lovable](https://lovable.dev).
+The AG HORIX website: a showcase and catalogue for AG HORIX watches, DHA Phase 3, Lahore.
 
-## Build with Lovable
+## Editing content
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/89a7d399-13ee-4cf7-a7df-69f6df87666d).
+- Watches, prices, contact details and taglines: `src/components/aghorix/watches.ts`
+- Delivery, exchange, warranty, courier and reviews: `src/components/aghorix/shop-content.ts`
+- Watch photos (originals): `assets-src/`; transparent cut-outs used on the site: `public/cutouts/*.webp`
+- Colours and fonts: `src/styles.css`
+- What the client still needs to supply: `docs/client-inputs.md`
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+This project is connected to [Lovable](https://lovable.dev/projects/89a7d399-13ee-4cf7-a7df-69f6df87666d):
+pushes to `main` sync back into the Lovable editor.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+You need Node.js and npm.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
 npm i
 npm run dev
 ```
+
+`npm run build` makes a production build; `npm test` runs the tests.

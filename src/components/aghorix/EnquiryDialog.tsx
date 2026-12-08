@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Mail } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { ENQUIRY_EMAIL, WATCHES, formatPrice, type Watch } from "./watches";
+import { cn } from "@/lib/utils";
+import { WHATSAPP_BG, WhatsAppIcon } from "./social";
+import { WatchStage } from "./Stage";
+import { ENQUIRY_EMAIL, WATCHES, WHATSAPP_NUMBER, formatPrice, type Watch } from "./watches";
 
 type Props = {
   open: boolean;
@@ -11,8 +14,8 @@ type Props = {
 };
 
 /**
- * Browse-only enquiry: there is no checkout or backend, so the form composes an email
- * to ENQUIRY_EMAIL in the visitor's own mail app.
+ * Questions before buying. There is no backend, so the form composes a WhatsApp message,
+ * the channel buyers here already use; email stays available as a plain link.
  */
 export function EnquiryDialog({ open, onOpenChange, watch }: Props) {
   const [model, setModel] = useState(watch?.id ?? "");
@@ -27,57 +30,64 @@ export function EnquiryDialog({ open, onOpenChange, watch }: Props) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const subject = `AGHORIX enquiry${chosen ? ` — ${chosen.name}` : ""}`;
-    const body = [
-      `Name: ${name}`,
-      chosen ? `Model: ${chosen.name} (${formatPrice(chosen.price)})` : "Model: Not decided yet",
-      "",
-      message,
-    ].join("\n");
-    window.location.href = `mailto:${ENQUIRY_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const text = [
+      `Hi AG HORIX, this is ${name.trim()}.`,
+      chosen
+        ? `I have a question about the ${chosen.name} (${formatPrice(chosen.price)}).`
+        : "I haven't chosen a watch yet.",
+      message.trim(),
+    ]
+      .filter(Boolean)
+      .join("\n");
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank");
+    onOpenChange(false);
   };
 
   const field =
-    "w-full border-b border-foreground/15 bg-transparent py-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-gold focus:outline-none transition-colors";
+    "w-full border-b border-foreground/15 bg-transparent py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-gold focus:outline-none transition-colors";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl gap-0 overflow-hidden border-foreground/10 bg-card p-0 sm:rounded-none">
+      <DialogContent className="max-w-3xl gap-0 overflow-hidden border-foreground/10 bg-card p-0 sm:rounded-3xl">
         <div className="grid md:grid-cols-[0.9fr_1.1fr]">
-          <div className="relative hidden min-h-[420px] bg-ink md:block">
+          <div className="relative hidden min-h-[420px] md:block">
             {chosen ? (
-              <img
+              <WatchStage
                 src={chosen.image}
                 alt={chosen.name}
-                className="absolute inset-0 h-full w-full object-cover"
+                tone="charcoal"
+                eager
+                className="absolute inset-0"
+                imgClassName="top-[44%] h-[64%]"
               />
             ) : (
               <div className="absolute inset-0 grid grid-cols-2">
-                {WATCHES.slice(0, 4).map((w) => (
-                  <img key={w.id} src={w.image} alt="" className="h-full w-full object-cover" />
+                {WATCHES.slice(0, 4).map((w, i) => (
+                  <WatchStage
+                    key={w.id}
+                    src={w.image}
+                    tone={(["peach", "grey", "charcoal", "peach"] as const)[i]!}
+                    disc={false}
+                    eager
+                    imgClassName="h-[70%]"
+                  />
                 ))}
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent" />
             {chosen && (
               <div className="absolute bottom-6 left-6 right-6 text-white">
                 <p className="font-display text-3xl">{chosen.name}</p>
-                <p className="mt-1 text-sm text-gold-ink">{formatPrice(chosen.price)}</p>
+                <p className="mt-1 font-mono text-sm text-white/80">{formatPrice(chosen.price)}</p>
               </div>
             )}
           </div>
 
           <form onSubmit={submit} className="space-y-5 p-8 md:p-10">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.35em] text-gold-ink">
-                Private enquiry
-              </p>
-              <DialogTitle className="mt-3 font-display text-3xl font-light">
-                Let us find your AGHORIX.
-              </DialogTitle>
+              <DialogTitle className="font-display text-3xl">Ask us anything.</DialogTitle>
               <DialogDescription className="mt-2 text-sm text-muted-foreground">
-                Tell us what you are looking for. Your message opens in your email app, addressed to
-                our advisors.
+                Wrist size, a gift, delivery to your city: tell us and your message opens in
+                WhatsApp, ready to send.
               </DialogDescription>
             </div>
 
@@ -124,14 +134,17 @@ export function EnquiryDialog({ open, onOpenChange, watch }: Props) {
 
             <button
               type="submit"
-              className="group inline-flex w-full items-center justify-center gap-3 bg-gold px-6 py-4 text-xs font-medium uppercase tracking-[0.25em] text-on-gold transition hover:bg-gold-soft"
+              className={cn(
+                "group inline-flex h-12 w-full items-center justify-center gap-3 rounded-full px-6 text-sm font-semibold transition-colors",
+                WHATSAPP_BG,
+              )}
             >
-              <Mail className="h-4 w-4" />
-              Send enquiry
+              <WhatsAppIcon className="h-5 w-5" />
+              Send on WhatsApp
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </button>
             <p className="text-center text-xs text-muted-foreground">
-              Or write to us directly at{" "}
+              Prefer email? Write to{" "}
               <a
                 href={`mailto:${ENQUIRY_EMAIL}`}
                 className="text-gold-ink underline-offset-4 hover:underline"

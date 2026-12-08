@@ -1,10 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
-
-/** Fades a photo's studio backdrop into the page so the watch appears to float. */
-export const SOFT_EDGE: CSSProperties = {
-  maskImage: "radial-gradient(closest-side, black 58%, transparent 100%)",
-  WebkitMaskImage: "radial-gradient(closest-side, black 58%, transparent 100%)",
-};
+import { useEffect, useState } from "react";
 
 /**
  * Fades in every [data-reveal] element as it scrolls into view.
@@ -41,36 +35,81 @@ export function useScrollReveal() {
   }, []);
 }
 
-/** Window scroll position, throttled to animation frames. */
-export function useScrollY() {
-  const [y, setY] = useState(0);
+/**
+ * True once the page is scrolled past `px`. Re-renders only when that answer flips,
+ * not on every scroll frame, so the page stays still while the visitor scrolls.
+ */
+export function useScrolledPast(px: number) {
+  const [past, setPast] = useState(false);
   useEffect(() => {
     let frame = 0;
-    const onScroll = () => {
+    const check = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setY(window.scrollY));
+      frame = requestAnimationFrame(() => setPast(window.scrollY > px));
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    check();
+    window.addEventListener("scroll", check, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", check);
     };
-  }, []);
-  return y;
+  }, [px]);
+  return past;
 }
 
-/** Current time, ticking every second. Null until mounted so SSR and client markup match. */
-export function useNow() {
+/*
+ * One shared one-second ticker for every live clock on the page. It runs only while
+ * something on screen is listening and the tab is visible.
+ */
+const tickers = new Set<(d: Date) => void>();
+let tickId = 0;
+function syncTicker() {
+  const want = tickers.size > 0 && document.visibilityState === "visible";
+  if (want && !tickId) {
+    tickId = window.setInterval(() => {
+      const d = new Date();
+      tickers.forEach((t) => t(d));
+    }, 1000);
+  } else if (!want && tickId) {
+    window.clearInterval(tickId);
+    tickId = 0;
+  }
+}
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", syncTicker);
+
+/**
+ * Current time, ticking every second while `active`. Null until mounted so server and
+ * client markup match.
+ */
+export function useNow(active = true) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
+    if (!active) return;
+    tickers.add(setNow);
+    syncTicker();
+    return () => {
+      tickers.delete(setNow);
+      syncTicker();
+    };
+  }, [active]);
   return now;
 }
 
+/** True while the element is on (or near) the screen. */
+export function useInView<T extends Element>(ref: React.RefObject<T | null>, margin = "200px") {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setInView(!!e?.isIntersecting), {
+      rootMargin: margin,
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, margin]);
+  return inView;
+}
 export type Theme = "dark" | "light";
 
 /** Dark is the default; the choice is kept in localStorage and applied as a class on <html>. */
@@ -84,6 +123,10 @@ export function useTheme() {
   const toggle = () => {
     const next: Theme = theme === "light" ? "dark" : "light";
     document.documentElement.classList.toggle("light", next === "light");
+    // The browser bar on phones follows the page.
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", next === "light" ? "#e9e7e4" : "#2f2f2f");
     try {
       localStorage.setItem("agx-theme", next);
     } catch {

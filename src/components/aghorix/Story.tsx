@@ -1,38 +1,51 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Instagram } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Eyebrow, Mark, Wordmark } from "./brand";
-import { useNow } from "./hooks";
-import { ENQUIRY_EMAIL } from "./watches";
+import { Logo, Monogram } from "./brand";
+import { useInView, useNow } from "./hooks";
+import { ANNOUNCEMENTS, COURIER, PAYMENT_METHODS } from "./shop-content";
+import { shop } from "./store";
+import { GmailIcon, INSTAGRAM_BG, WHATSAPP_BG, WhatsAppIcon } from "./social";
+import { TONE_MUTED, TONE_TEXT, WATCH_SHADOW, WatchStage, cutout, toneFor } from "./Stage";
+import {
+  ADDRESS,
+  ENQUIRY_EMAIL,
+  INSTAGRAM_URL,
+  MAP_URL,
+  TAGLINE_SECONDARY,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_NUMBER,
+  whatsappUrl,
+} from "./watches";
 
 const CHAPTERS = [
   {
     n: "01",
-    k: "Design",
-    t: "It begins with a line.",
-    b: "Every AGHORIX starts as a pencil sketch: a case profile, a lug angle, the curve of a hand. We redraw until nothing can be taken away.",
+    k: "Choose",
+    t: "We keep only a few.",
+    b: "We look at far more watches than we ever stock. A piece makes the cut only if its case, dial and finish hold up in the hand, not just in a photo.",
     img: "/rectangular-blue.jpg",
   },
   {
     n: "02",
-    k: "Movement",
-    t: "A heart that keeps its word.",
-    b: "Automatic, solar or quartz, every calibre is chosen for reliability first, then opened up so you can watch it work.",
+    k: "Check",
+    t: "Checked in Lahore.",
+    b: "Before a watch is packed, we wind or power it, set it, time it and look it over, so the one that reaches you runs the day it arrives.",
     img: "/skeleton-editorial.jpg",
   },
   {
     n: "03",
-    k: "Finishing",
-    t: "Light, shaped by hand.",
-    b: "Brushed flanks, polished bevels, hand-set stones. Each surface is finished to catch light differently as your wrist turns.",
+    k: "Fit",
+    t: "Sized to your wrist.",
+    b: "Send us your wrist size on WhatsApp and we adjust the bracelet before dispatch. Not sure of it? The size guide shows how to measure in a minute.",
     img: "/crystal-silver.jpg",
   },
   {
     n: "04",
-    k: "Trial",
-    t: "Then we try to break it.",
-    b: "Pressure, temperature and accuracy checks on every piece before it leaves us. Only then does it earn the A.",
+    k: "Deliver",
+    t: "Paid at your door.",
+    b: "Free delivery across Pakistan, Cash on Delivery, and seven days to exchange it if it isn't right. We confirm every order with you first.",
     img: "/gold-black.jpg",
   },
 ];
@@ -56,46 +69,57 @@ export function Story() {
   }, []);
 
   return (
-    <section id="craft" className="relative bg-ink">
-      <div className="mx-auto max-w-[1440px] px-6 pt-32 md:px-10 md:pt-40">
-        <div data-reveal>
-          <Eyebrow>Craftsmanship</Eyebrow>
-        </div>
+    <section id="story" className="relative scroll-mt-16 bg-ink">
+      <div className="mx-auto max-w-[1440px] px-6 pt-28 md:px-10 md:pt-36">
         <h2
           data-reveal
-          className="mt-6 max-w-3xl font-display text-[clamp(2.6rem,5.5vw,5rem)] font-light leading-[1]"
+          className="max-w-3xl font-display text-[clamp(2.6rem,5.5vw,5rem)] leading-[1]"
         >
-          EVERY DETAIL HAS A <span className="text-gold-gradient">PURPOSE.</span>
+          How we choose your watch.
         </h2>
       </div>
 
       <div className="mx-auto grid max-w-[1440px] gap-10 px-6 md:px-10 lg:grid-cols-2 lg:gap-20">
-        <div className="sticky top-0 hidden h-screen items-center lg:flex">
-          <div className="relative aspect-[4/5] w-full max-w-xl overflow-hidden bg-card light:rounded-[2rem]">
+        <div className="sticky top-0 hidden h-screen items-center pt-16 lg:flex">
+          {/* Height is capped to the viewport so the panel never spills over the heading above. */}
+          <div className="relative aspect-[4/5] h-[min(calc(100vh-9rem),720px)] max-w-full overflow-hidden rounded-3xl">
             {CHAPTERS.map((c, i) => (
-              <img
+              <WatchStage
                 key={c.img}
                 src={c.img}
-                alt=""
-                loading="lazy"
+                tone={toneFor(i)}
                 className={cn(
-                  "absolute inset-0 h-full w-full object-cover transition-all duration-[1.2s] ease-out",
-                  active === i ? "scale-100 opacity-100" : "scale-110 opacity-0",
+                  "absolute inset-0 transition-opacity duration-[1.2s] ease-out",
+                  active === i ? "opacity-100" : "opacity-0",
+                )}
+                imgClassName={cn(
+                  "top-[45%] h-[66%] transition-[scale] duration-[1.2s] ease-out-expo",
+                  active === i ? "scale-100" : "scale-90",
                 )}
               />
             ))}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
             <div className="absolute bottom-8 left-8 right-8 flex items-end justify-between">
-              <span className="font-display text-8xl font-light leading-none text-white/90">
-                {CHAPTERS[active]?.n}
-              </span>
+              <p className={cn("transition-colors duration-700", TONE_TEXT[toneFor(active)])}>
+                <span className={cn("block font-mono text-xs", TONE_MUTED[toneFor(active)])}>
+                  Step {CHAPTERS[active]?.n} of 0{CHAPTERS.length}
+                </span>
+                <span className="mt-1 block font-display text-4xl italic">
+                  {CHAPTERS[active]?.k}
+                </span>
+              </p>
               <div className="mb-3 flex gap-2">
                 {CHAPTERS.map((c, i) => (
                   <span
                     key={c.n}
                     className={cn(
                       "h-px transition-all duration-500",
-                      active === i ? "w-10 bg-gold" : "w-4 bg-white/30",
+                      toneFor(active) === "charcoal"
+                        ? active === i
+                          ? "w-10 bg-white"
+                          : "w-4 bg-white/35"
+                        : active === i
+                          ? "w-10 bg-[var(--on-stage)]"
+                          : "w-4 bg-[var(--on-stage)]/30",
                     )}
                   />
                 ))}
@@ -104,7 +128,7 @@ export function Story() {
           </div>
         </div>
 
-        <div className="py-16 lg:py-[30vh]">
+        <div className="pb-20 pt-8 lg:py-[18vh]">
           {CHAPTERS.map((c, i) => (
             <div
               key={c.n}
@@ -113,23 +137,22 @@ export function Story() {
               }}
               data-idx={i}
               className={cn(
-                "flex min-h-[70vh] flex-col justify-center transition-opacity duration-700 lg:min-h-[80vh]",
+                "flex flex-col justify-center py-10 transition-opacity duration-700 lg:min-h-[62vh] lg:py-0",
                 active === i ? "lg:opacity-100" : "lg:opacity-30",
               )}
             >
-              <img
+              <WatchStage
                 src={c.img}
-                alt=""
-                loading="lazy"
-                className="mb-10 aspect-[4/3] w-full object-cover lg:hidden"
-              />
-              <p className="flex items-center gap-4 text-[11px] uppercase tracking-[0.35em] text-gold-ink">
-                <span className="font-display text-2xl tracking-normal">{c.n}</span>
-                <span className="h-px w-10 bg-gold/60" />
-                {c.k}
-              </p>
-              <h3 className="mt-6 font-display text-4xl font-light md:text-5xl">{c.t}</h3>
-              <p className="mt-6 max-w-md text-base font-light leading-relaxed text-muted-foreground md:text-lg">
+                tone={toneFor(i)}
+                className="mb-8 aspect-[4/3] rounded-3xl lg:hidden"
+                imgClassName="h-[80%]"
+              >
+                <span className="absolute bottom-4 left-4 rounded-full bg-badge px-3 py-1 font-mono text-xs text-white">
+                  {c.k}
+                </span>
+              </WatchStage>
+              <h3 className="font-display text-4xl text-balance md:text-5xl">{c.t}</h3>
+              <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground md:text-lg">
                 {c.b}
               </p>
             </div>
@@ -140,10 +163,7 @@ export function Story() {
   );
 }
 
-const WORDS = ["Precision", "Discipline", "Craft", "Legacy", "Courage", "Time"];
-
-function Clock() {
-  const now = useNow();
+function Clock({ now }: { now: Date | null }) {
   const s = now ? now.getSeconds() : 0;
   const m = now ? now.getMinutes() + s / 60 : 10;
   const h = now ? (now.getHours() % 12) + m / 60 : 10;
@@ -159,7 +179,7 @@ function Clock() {
 
   return (
     <div className="relative mx-auto aspect-square w-64 md:w-80" aria-hidden="true">
-      <div className="absolute inset-0 rounded-full border border-foreground/10 bg-[radial-gradient(circle_at_35%_30%,oklch(0.24_0.006_75),oklch(0.12_0.004_75)_70%)] light:bg-[radial-gradient(circle_at_35%_30%,white,oklch(0.93_0_0)_75%)] shadow-[0_40px_120px_-30px_oklch(0.78_0.07_70/0.35)]" />
+      <div className="absolute inset-0 rounded-full border border-foreground/10 bg-[radial-gradient(circle_at_35%_30%,var(--surface),var(--ink)_72%)] shadow-[0_40px_90px_-30px_rgb(0_0_0/0.65)]" />
       {Array.from({ length: 60 }, (_, i) => (
         <span key={i} className="absolute inset-0" style={{ transform: `rotate(${i * 6}deg)` }}>
           <span
@@ -170,17 +190,17 @@ function Clock() {
           />
         </span>
       ))}
-      <Mark className="absolute left-1/2 top-[24%] h-7 w-7 -translate-x-1/2 text-foreground/80" />
+      <Monogram className="absolute left-1/2 top-[22%] h-6 -translate-x-1/2 opacity-80 md:h-7" />
 
       {/* Digital complication window, set into the lower dial beneath the hands. */}
       <div className="absolute left-1/2 top-[62%] -translate-x-1/2 text-center">
-        <div className="rounded-lg border border-foreground/10 bg-[oklch(0.13_0_0)] px-3 py-1.5 shadow-[inset_0_2px_6px_rgb(0_0_0/0.8),0_1px_0_rgb(255_255_255/0.08)] md:px-4 md:py-2">
-          <p className="flex items-baseline justify-center gap-1 font-sans font-light tabular-nums leading-none text-white">
+        <div className="px-3 py-1.5 md:px-4 md:py-2">
+          <p className="flex items-baseline justify-center gap-1 font-mono tabular-nums leading-none text-foreground/90">
             <span className="text-lg tracking-[0.12em] md:text-2xl">{hhmm}</span>
             <span className="text-[10px] text-gold md:text-xs">{ss}</span>
           </p>
         </div>
-        <p className="mt-1.5 text-[8px] uppercase tracking-[0.35em] text-muted-foreground md:text-[9px]">
+        <p className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.25em] text-muted-foreground md:text-[9px]">
           {dateLabel}
         </p>
       </div>
@@ -202,115 +222,164 @@ function Clock() {
   );
 }
 
-export function Finale({ onEnquire }: { onEnquire: () => void }) {
-  const now = useNow();
+export function Finale() {
+  const timeRef = useRef<HTMLDivElement>(null);
+  // The clock only ticks while it is near the screen.
+  const now = useNow(useInView(timeRef));
   const digits = now
     ? now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     : "--:--:--";
 
   return (
     <section className="relative overflow-hidden">
-      {/* Represent band */}
-      <div className="relative">
-        <img
-          src="/violet-dial.jpg"
-          alt=""
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover object-[50%_40%] opacity-35"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-background/30" />
-        <div className="relative mx-auto max-w-[1440px] px-6 py-32 md:px-10 md:py-44">
-          <h2 className="font-display text-[clamp(2.4rem,5vw,4.5rem)] font-light leading-[1.02]">
-            <span data-reveal className="block">
-              NOT JUST WHAT YOU WEAR.
-            </span>
-            <span data-reveal className="text-gold-gradient block">
-              WHAT YOU REPRESENT.
-            </span>
-          </h2>
-          <button
-            data-reveal
-            onClick={onEnquire}
-            className="group mt-12 inline-flex items-center gap-4 rounded-full bg-gold px-8 py-4 text-[11px] font-medium uppercase tracking-[0.25em] text-on-gold transition hover:bg-gold-soft"
-          >
-            Find your AGHORIX
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </button>
-        </div>
-      </div>
-
-      {/* Marquee */}
-      <div className="overflow-hidden border-y border-foreground/10 py-6">
-        <div className="flex w-max animate-[marquee_40s_linear_infinite] gap-14 motion-reduce:animate-none">
-          {[...WORDS, ...WORDS, ...WORDS, ...WORDS].map((w, i) => (
-            <span
-              key={i}
-              className="flex items-center gap-14 font-display text-3xl font-light italic text-foreground/40 md:text-5xl"
-            >
-              {w}
-              <span className="h-1.5 w-1.5 rotate-45 bg-gold" />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Every second */}
+      {/* Every second: the page's one living detail */}
       <div
+        ref={timeRef}
         id="time"
-        className="mx-auto grid scroll-mt-16 max-w-[1440px] items-center gap-16 px-6 py-32 md:px-10 md:py-40 lg:grid-cols-2"
+        className="mx-auto grid scroll-mt-16 max-w-[1440px] items-center gap-16 px-6 py-28 md:px-10 md:py-36 lg:grid-cols-2"
       >
         <div>
-          <h2 className="font-display text-[clamp(3rem,7vw,6.5rem)] font-light leading-[0.92]">
+          <h2 className="font-display text-[clamp(3rem,7vw,6rem)] leading-[0.94]">
             <span data-reveal className="block">
-              MAKE EVERY
+              Make every
             </span>
             <span data-reveal className="block">
-              SECOND
-            </span>
-            <span data-reveal className="text-gold-gradient block">
-              COUNT.
+              second count.
             </span>
           </h2>
-          <p
-            data-reveal
-            className="mt-10 flex items-center gap-4 text-[11px] uppercase tracking-[0.35em] text-muted-foreground"
-          >
+          <p data-reveal className="mt-10 flex items-center gap-4 text-sm text-muted-foreground">
             <span className="h-px w-10 bg-gold/60" />
             Your time, now
-            <span className="font-sans text-base tracking-[0.2em] text-foreground tabular-nums">
-              {digits}
-            </span>
+            <span className="font-mono text-base text-foreground tabular-nums">{digits}</span>
           </p>
         </div>
         <div data-reveal="zoom">
-          <Clock />
+          <Clock now={now} />
+        </div>
+      </div>
+
+      {/* Represent band: the last word is the way to buy */}
+      <div className="relative overflow-hidden border-t border-foreground/10">
+        <div
+          aria-hidden="true"
+          className="absolute right-[-12vw] top-1/2 hidden aspect-square h-[130%] -translate-y-1/2 stage-circle-warm rounded-full md:block"
+        />
+        <img
+          src={cutout("/violet-dial.jpg")}
+          alt=""
+          loading="lazy"
+          draggable={false}
+          data-reveal="zoom"
+          className={cn(
+            "absolute right-[12vw] top-1/2 hidden h-[78%] w-auto -translate-y-1/2 select-none md:block lg:right-[16vw]",
+            WATCH_SHADOW,
+          )}
+        />
+        <div className="relative mx-auto max-w-[1440px] px-6 py-28 md:px-10 md:py-40">
+          <h2 className="font-display text-[clamp(2.4rem,5vw,4.5rem)] leading-[1.02]">
+            <span data-reveal className="block">
+              Not just what you wear.
+            </span>
+            <span data-reveal className="block italic text-gold-ink">
+              What you represent.
+            </span>
+          </h2>
+          <div data-reveal className="mt-12 flex flex-wrap items-center gap-3">
+            <a
+              href="#collection"
+              className="group inline-flex h-13 items-center gap-4 rounded-full bg-gold pl-7 pr-1.5 text-sm font-medium text-on-gold shadow-[0_14px_32px_-14px_rgb(0_0_0/0.6)] transition-colors hover:bg-gold-soft"
+            >
+              Shop the collection
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-on-gold/10 transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </a>
+            <a
+              href={whatsappUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                "inline-flex h-13 items-center gap-2 rounded-full px-6 text-sm font-semibold transition-colors",
+                WHATSAPP_BG,
+              )}
+            >
+              <WhatsAppIcon className="h-5 w-5" />
+              Ask on WhatsApp
+            </a>
+          </div>
+          <ul
+            data-reveal
+            className="mt-8 flex max-w-xl flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground"
+          >
+            {ANNOUNCEMENTS.map((a) => (
+              <li key={a} className="flex items-center gap-2">
+                <span className="h-1 w-1 rounded-full bg-gold" />
+                {a}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
   );
 }
 
-export function Footer() {
-  const [email, setEmail] = useState("");
-  const subscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    window.location.href = `mailto:${ENQUIRY_EMAIL}?subject=${encodeURIComponent(
-      "Join the AGHORIX journey",
-    )}&body=${encodeURIComponent(`Please add ${email} to AGHORIX updates.`)}`;
-  };
+const updatesUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  "Hi AG HORIX, please send me new releases and offers on WhatsApp.",
+)}`;
+const trackUrl =
+  COURIER.trackingUrl ||
+  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    "Hi AG HORIX, I would like to track my order. My phone number is: ",
+  )}`;
 
-  const head = "text-[10px] font-medium uppercase tracking-[0.35em] text-foreground";
+export function Footer({ home = true }: { home?: boolean }) {
+  const head = "text-sm font-medium text-foreground";
   const item = "text-sm font-light text-muted-foreground transition hover:text-gold-ink";
+  const brandPill =
+    "inline-flex h-12 items-center gap-2.5 rounded-full px-5 text-sm font-semibold text-white shadow-[0_10px_28px_-10px_rgb(0_0_0/0.55)] transition duration-300 hover:-translate-y-0.5";
 
   return (
-    <footer className="relative overflow-hidden border-t border-foreground/10 bg-ink">
-      <Mark className="pointer-events-none absolute -bottom-16 -right-10 h-80 w-80 text-foreground/[0.03]" />
-      <div className="relative mx-auto grid max-w-[1440px] gap-14 px-6 py-20 md:px-10 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr]">
+    <footer
+      id="contact"
+      className="relative scroll-mt-16 overflow-hidden border-t border-foreground/10 bg-ink"
+    >
+      <div className="relative mx-auto grid max-w-[1440px] gap-14 px-6 py-20 md:px-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_0.9fr_1fr_1.2fr]">
         <div>
-          <Wordmark />
-          <p className="mt-6 text-[11px] uppercase tracking-[0.35em] text-muted-foreground">
-            Time is yours. <span className="text-foreground">Make it count.</span>
+          <Logo className="h-24" />
+          <p className="mt-6 font-display text-xl italic text-muted-foreground">
+            Wear the hour. <span className="text-foreground">Hear the moment.</span>
           </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="AG HORIX on Instagram"
+              className={cn(brandPill, INSTAGRAM_BG)}
+            >
+              <Instagram className="h-5 w-5" />
+              Instagram
+            </a>
+            <a
+              href={whatsappUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with AG HORIX on WhatsApp"
+              className={cn(brandPill, WHATSAPP_BG)}
+            >
+              <WhatsAppIcon className="h-5 w-5" />
+              WhatsApp
+            </a>
+            <a
+              href={`mailto:${ENQUIRY_EMAIL}`}
+              aria-label="Email AG HORIX"
+              className={cn(brandPill, "bg-chip text-on-chip")}
+            >
+              <GmailIcon className="h-5 w-5" />
+              Email
+            </a>
+          </div>
         </div>
         <div>
           <p className={head}>Explore</p>
@@ -319,10 +388,11 @@ export function Footer() {
               ["#top", "Home"],
               ["#collection", "Collection"],
               ["#story", "Our Story"],
-              ["#craft", "Craftsmanship"],
+              ["#details", "Details"],
+              ["#faq", "FAQ"],
             ].map(([h, l]) => (
               <li key={h}>
-                <a href={h} className={item}>
+                <a href={home ? h : `/${h}`} className={item}>
                   {l}
                 </a>
               </li>
@@ -330,51 +400,81 @@ export function Footer() {
           </ul>
         </div>
         <div>
-          <p className={head}>Client care</p>
+          <p className={head}>Help</p>
           <ul className="mt-6 space-y-3">
-            {["Shipping & Returns", "Warranty", "Care guide", "Contact us"].map((l) => (
-              <li key={l}>
-                <a
-                  href={`mailto:${ENQUIRY_EMAIL}?subject=${encodeURIComponent(l)}`}
-                  className={item}
-                >
+            {(
+              [
+                ["shipping", "Shipping & Delivery"],
+                ["exchange", "Exchange & Returns"],
+                ["warranty", "Warranty"],
+                ["privacy", "Privacy Policy"],
+                ["terms", "Terms & Conditions"],
+              ] as const
+            ).map(([k, l]) => (
+              <li key={k}>
+                <button onClick={() => shop.openPolicy(k)} className={item}>
                   {l}
-                </a>
+                </button>
               </li>
             ))}
+            <li>
+              <button onClick={() => shop.open("sizeGuide")} className={item}>
+                Size guide
+              </button>
+            </li>
+            <li>
+              <a href={trackUrl} target="_blank" rel="noopener noreferrer" className={item}>
+                Track my order{COURIER.name ? ` (${COURIER.name})` : ""}
+              </a>
+            </li>
           </ul>
+        </div>
+        <div>
+          <p className={head}>Visit us</p>
+          <address className="mt-6 space-y-3 not-italic">
+            <a href={MAP_URL} target="_blank" rel="noopener noreferrer" className={`${item} block`}>
+              {ADDRESS}
+            </a>
+            <a
+              href={whatsappUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${item} block font-mono tabular-nums`}
+            >
+              {WHATSAPP_DISPLAY}
+            </a>
+            <a href={`mailto:${ENQUIRY_EMAIL}`} className={`${item} block`}>
+              {ENQUIRY_EMAIL}
+            </a>
+          </address>
         </div>
         <div>
           <p className={head}>Join our journey</p>
           <p className="mt-6 text-sm font-light text-muted-foreground">
-            New releases and private previews, a few times a year.
+            New releases and offers, sent on WhatsApp a few times a year.
           </p>
-          <form
-            onSubmit={subscribe}
-            className="mt-6 flex border-b border-foreground/20 focus-within:border-gold"
+          <a
+            href={updatesUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex h-11 items-center gap-2 rounded-full border border-foreground/20 px-5 text-sm transition hover:border-gold hover:text-gold-ink"
           >
-            <label htmlFor="footer-email" className="sr-only">
-              Email address
-            </label>
-            <input
-              id="footer-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Your email address"
-              className="flex-1 bg-transparent py-3 text-sm placeholder:text-muted-foreground/60 focus:outline-none"
-            />
-            <button type="submit" aria-label="Subscribe" className="px-2 text-gold-ink">
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </form>
+            <WhatsAppIcon className="h-4 w-4" />
+            Get updates on WhatsApp
+          </a>
         </div>
       </div>
       <div className="relative border-t border-foreground/10">
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-3 px-6 py-6 text-xs text-muted-foreground md:flex-row md:px-10">
-          <p>© {new Date().getFullYear()} AGHORIX. All rights reserved.</p>
-          <p>Engineered beyond time.</p>
+          <p>© {new Date().getFullYear()} AG HORIX. All rights reserved.</p>
+          <p className="flex flex-wrap items-center gap-2">
+            {PAYMENT_METHODS.map((m) => (
+              <span key={m} className="rounded-full border border-foreground/15 px-2.5 py-0.5">
+                {m}
+              </span>
+            ))}
+          </p>
+          <p>{TAGLINE_SECONDARY}</p>
         </div>
       </div>
     </footer>

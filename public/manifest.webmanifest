@@ -1,0 +1,14 @@
+{
+  "name": "AG HORIX",
+  "short_name": "AG HORIX",
+  "description": "Wear the hour. Hear the moment. Watches from Lahore, delivered across Pakistan.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#2f2f2f",
+  "theme_color": "#2f2f2f",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
