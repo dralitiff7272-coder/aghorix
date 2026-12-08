@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { Monogram } from "./brand";
 
@@ -21,6 +21,7 @@ const BEZEL = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60];
 
 export function Intro() {
   const [phase, setPhase] = useState<"play" | "out" | "done">("play");
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -34,9 +35,14 @@ export function Intro() {
       else window.addEventListener("load", () => resolve(), { once: true });
     });
     const ready = Promise.all([loaded, document.fonts?.ready ?? Promise.resolve()]);
-    // performance.now() counts from navigation start, which is when the CSS animation began.
+    // Time from when the dial actually started drawing, not from navigation: on a slow
+    // connection the CSS (and so the animation) arrives well after the visitor does.
+    // The overlay's own failsafe animation started with it; its startTime shares
+    // performance.now()'s clock.
+    const started = ref.current?.getAnimations()[0]?.startTime;
+    const start = typeof started === "number" ? started : performance.now();
     const wait = (ms: number) =>
-      new Promise<void>((r) => setTimeout(r, Math.max(0, ms - performance.now())));
+      new Promise<void>((r) => setTimeout(r, Math.max(0, start + ms - performance.now())));
 
     let outTimer: ReturnType<typeof setTimeout> | undefined;
     void Promise.race([Promise.all([ready, wait(MIN_MS)]), wait(MAX_MS)]).then(() => {
@@ -49,17 +55,18 @@ export function Intro() {
       }, OUT_MS);
     });
 
+    // Only stop the timers: React may run this effect twice on start-up, and the second run
+    // must still find the intro-play class to carry on the sequence.
     return () => {
       cancelled = true;
       clearTimeout(outTimer);
-      html.classList.remove("intro-hold", "intro-play");
     };
   }, []);
 
   if (phase === "done") return null;
 
   return (
-    <div className={`intro${phase === "out" ? " is-out" : ""}`} aria-hidden="true">
+    <div ref={ref} className={`intro${phase === "out" ? " is-out" : ""}`} aria-hidden="true">
       <div className="intro-stack">
         <div className="intro-dial">
           <svg viewBox="-24 -24 248 248" className="h-full w-full overflow-visible">
