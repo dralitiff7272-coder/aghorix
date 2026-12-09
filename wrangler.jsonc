@@ -22,5 +22,12 @@
       "bucket_name": "aghorix-media",
     },
   ],
+  // The shop's own domain (bought at Spaceship, nameservers pointed to Cloudflare).
+  "routes": [
+    { "pattern": "aghorixpk.com", "custom_domain": true },
+    { "pattern": "www.aghorixpk.com", "custom_domain": true },
+  ],
+  // Keep aghorix.aghorix.workers.dev working too, as a backup link.
+  "workers_dev": true,
   "observability": { "enabled": true },
 }

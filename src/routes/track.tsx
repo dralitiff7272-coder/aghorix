@@ -23,6 +23,9 @@ export const Route = createFileRoute("/track")({
       },
     ],
   }),
+  // ?code= comes from the order emails, so only the phone number is left to type.
+  validateSearch: (s: Record<string, unknown>): { code?: string } =>
+    typeof s["code"] === "string" ? { code: s["code"].slice(0, 20) } : {},
   component: TrackPage,
 });
 
@@ -58,7 +61,8 @@ const when = (utc: string) =>
 
 function TrackPage() {
   const navigate = useNavigate();
-  const [code, setCode] = useState("");
+  const search = Route.useSearch();
+  const [code, setCode] = useState(search.code ?? "");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -94,8 +98,8 @@ function TrackPage() {
       <main className="mx-auto max-w-3xl px-5 pb-24 pt-28 md:pt-36">
         <h1 className="font-display text-5xl leading-[0.95] md:text-6xl">Track my order</h1>
         <p className="mt-4 max-w-xl text-muted-foreground">
-          Enter the order number from your WhatsApp message (it starts with AG-) and the phone
-          number you ordered with.
+          Enter the order number from your order email (it starts with AG-) and the phone number you
+          ordered with.
         </p>
 
         <form onSubmit={look} className="mt-8 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
@@ -114,6 +118,7 @@ function TrackPage() {
             placeholder="03XX XXXXXXX"
             inputMode="tel"
             aria-label="Phone number"
+            autoFocus={!!search.code}
             required
           />
           <button className={primary} disabled={busy}>

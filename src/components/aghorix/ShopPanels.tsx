@@ -68,11 +68,12 @@ function Thumb({ w, className }: { w: Watch; className?: string }) {
   );
 }
 
-/* ---------------- Cart + WhatsApp checkout ---------------- */
+/* ---------------- Cart + checkout (on the site, or on WhatsApp if preferred) ---------------- */
 
 type Details = {
   name: string;
   phone: string;
+  email: string;
   city: string;
   address: string;
   gift: boolean;
@@ -86,6 +87,7 @@ type Details = {
 const BLANK: Details = {
   name: "",
   phone: "",
+  email: "",
   city: "",
   address: "",
   gift: false,
@@ -110,13 +112,16 @@ const loadDetails = (): Details => {
 const PK_PHONE = /^(\+92|0092|92|0)?3\d{9}$/;
 const isPkPhone = (v: string) => PK_PHONE.test(v.replace(/[\s-]/g, ""));
 
-type FieldKey = "name" | "phone" | "city" | "address" | "recipientPhone";
-const FIELD_ORDER: FieldKey[] = ["name", "phone", "city", "address", "recipientPhone"];
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+
+type FieldKey = "name" | "phone" | "email" | "city" | "address" | "recipientPhone";
+const FIELD_ORDER: FieldKey[] = ["name", "phone", "email", "city", "address", "recipientPhone"];
 
 function problems(d: Details): Partial<Record<FieldKey, string>> {
   const out: Partial<Record<FieldKey, string>> = {};
   if (!d.name.trim()) out.name = "Enter your full name.";
   if (!isPkPhone(d.phone)) out.phone = "Enter a Pakistani mobile number, for example 0300 1234567.";
+  if (!isEmail(d.email)) out.email = "Enter your email, for example name@gmail.com.";
   if (!d.city.trim()) out.city = "Enter your city.";
   if (!d.address.trim()) out.address = "Enter the full delivery address, with house and street.";
   if (d.gift && d.recipientPhone.trim() && !isPkPhone(d.recipientPhone))
@@ -177,14 +182,17 @@ export function CartSheet() {
   const [step, setStep] = useState<"cart" | "checkout" | "sent">("cart");
   const [d, setD] = useState<Details>(BLANK);
   const [tried, setTried] = useState(false);
-  /** The order as it was sent, so the confirmation step survives the cart changing. */
+  /** The order as it was placed, so the confirmation step survives the cart changing. */
   const [sent, setSent] = useState<{
+    via: "site" | "whatsapp";
     text: string;
     url: string;
     total: number;
     code: string | null;
+    email: string;
+    phone: string;
   } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<false | "site" | "whatsapp">(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | undefined>();
   const formRef = useRef<HTMLFormElement>(null);
@@ -258,8 +266,8 @@ export function CartSheet() {
   const errs = tried ? problems(d) : {};
   const set = <K extends keyof Details>(k: K, v: Details[K]) => setD((p) => ({ ...p, [k]: v }));
 
-  const placeOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
+  /** Saves the order. On WhatsApp it also opens the chat with the order written out. */
+  const placeOrder = async (via: "site" | "whatsapp") => {
     if (busy) return;
     setTried(true);
     const found = problems(d);
@@ -270,10 +278,10 @@ export function CartSheet() {
     }
     if (!lines.length) return;
     setOrderError(null);
-    setBusy(true);
+    setBusy(via);
     // Opened now, while the tap still counts, so pop-up blockers allow it; it is pointed at
     // WhatsApp once the order is saved.
-    const win = window.open("", "_blank");
+    const win = via === "whatsapp" ? window.open("", "_blank") : null;
     let code: string | null = null;
     let msgLines: MsgLine[] = lines.map((l) => ({ name: l.w.name, qty: l.qty, price: l.w.price }));
     let money: Money = { discount, coupon: coupon?.code ?? "", delivery, total };
@@ -284,6 +292,7 @@ export function CartSheet() {
             items: lines.map((l) => ({ id: l.w.id, qty: l.qty })),
             name: d.name,
             phone: d.phone,
+            email: d.email,
             city: d.city,
             address: d.address,
             gift: d.gift,
@@ -296,7 +305,7 @@ export function CartSheet() {
             turnstileToken,
           },
         }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 9000)),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 15000)),
       ]);
       if (!res.ok) {
         win?.close();
@@ -313,23 +322,43 @@ export function CartSheet() {
         total: res.total,
       };
     } catch (err) {
-      // The store is unreachable: the order still goes out on WhatsApp, just without a number.
       console.error("[checkout] order not saved", err);
+      if (via === "site") {
+        // Nothing was placed: keep the cart and let them try again, or use WhatsApp.
+        setOrderError(
+          "We couldn't place your order just now. Check your internet and press Place order again, or place it on WhatsApp below.",
+        );
+        setBusy(false);
+        return;
+      }
+      // On WhatsApp the order still goes out, just without an order number.
     }
     const text = orderMessage(msgLines, money, d, code);
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-    if (win && !win.closed) {
-      win.opener = null;
-      win.location.href = url;
-    } else {
-      window.open(url, "_blank", "noopener");
+    if (via === "whatsapp") {
+      if (win && !win.closed) {
+        win.opener = null;
+        win.location.href = url;
+      } else {
+        window.open(url, "_blank", "noopener");
+      }
     }
-    setSent({ text, url, total: money.total, code });
+    setSent({
+      via,
+      text,
+      url,
+      total: money.total,
+      code,
+      email: d.email.trim(),
+      phone: d.phone.trim(),
+    });
+    // A saved order is placed: the cart is done with.
+    if (code) clearAfterOrder();
     setStep("sent");
     setBusy(false);
   };
 
-  const finish = () => {
+  const clearAfterOrder = () => {
     shop.clearCart();
     setD((p) => ({
       ...p,
@@ -339,13 +368,18 @@ export function CartSheet() {
       recipientPhone: "",
       notes: "",
     }));
-    setSent(null);
     setTried(false);
     setCoupon(null);
     setCouponInput("");
+  };
+
+  const finish = () => {
+    const was = sent;
+    clearAfterOrder();
+    setSent(null);
     setStep("cart");
     shop.open(null);
-    toast.success("Thank you. We'll confirm your order on WhatsApp shortly.");
+    if (was?.via === "whatsapp") toast.success("Thank you. We'll confirm your order shortly.");
   };
 
   const copyOrder = async () => {
@@ -365,7 +399,14 @@ export function CartSheet() {
     className: cn(field, errs[k] && "border-destructive focus:border-destructive"),
   });
 
-  const title = step === "cart" ? "Your cart" : step === "checkout" ? "Checkout" : "Order ready";
+  const title =
+    step === "cart"
+      ? "Your cart"
+      : step === "checkout"
+        ? "Checkout"
+        : sent?.code
+          ? "Order placed"
+          : "Order ready";
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && shop.open(null)}>
@@ -374,7 +415,7 @@ export function CartSheet() {
         className="flex w-full flex-col gap-0 border-foreground/10 bg-background p-0 sm:max-w-md"
       >
         <div className="flex items-center gap-3 border-b border-foreground/10 px-6 py-5">
-          {step !== "cart" && (
+          {(step === "checkout" || (step === "sent" && !sent?.code)) && (
             <button
               onClick={() => setStep(step === "sent" ? "checkout" : "cart")}
               aria-label={step === "sent" ? "Back to checkout" : "Back to cart"}
@@ -395,10 +436,58 @@ export function CartSheet() {
             ? "Watches in your cart"
             : step === "checkout"
               ? "Your delivery details"
-              : "Your order is ready to send on WhatsApp"}
+              : sent?.code
+                ? "Your order is placed"
+                : "Your order is ready to send on WhatsApp"}
         </SheetDescription>
 
-        {step === "sent" && sent ? (
+        {step === "sent" && sent && sent.via === "site" ? (
+          <div className="flex flex-1 flex-col overflow-y-auto px-6 py-8">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-gold/15 text-gold-ink">
+              <Check className="h-6 w-6" />
+            </span>
+            <p className="mt-5 font-display text-3xl leading-tight">Your order is placed.</p>
+            {sent.code && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Order number{" "}
+                <span className="font-mono text-base tracking-wide text-gold-ink">{sent.code}</span>
+              </p>
+            )}
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              We've emailed the details to{" "}
+              <span className="break-all text-foreground">{sent.email}</span>. We'll call or
+              WhatsApp you on <span className="font-mono text-foreground">{sent.phone}</span> to
+              confirm it before dispatch, and email you again when it's on its way.
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              You pay {formatPrice(sent.total)} in cash when it arrives.
+            </p>
+            <div className="mt-6 space-y-2">
+              {sent.code && (
+                <a
+                  href={`/track?code=${encodeURIComponent(sent.code)}`}
+                  className={cn(ghostBtn, "w-full")}
+                >
+                  Track my order
+                </a>
+              )}
+              <a
+                href={sent.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 items-center justify-center gap-2 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                <WhatsAppIcon className="h-4 w-4" />
+                Also send it to us on WhatsApp (optional)
+              </a>
+            </div>
+            <div className="mt-auto border-t border-foreground/10 pt-6">
+              <button onClick={finish} className={cn(primaryBtn, "w-full")}>
+                Continue shopping
+              </button>
+            </div>
+          </div>
+        ) : step === "sent" && sent ? (
           <div className="flex flex-1 flex-col overflow-y-auto px-6 py-8">
             <span className="grid h-14 w-14 place-items-center rounded-full bg-gold/15 text-gold-ink">
               <Check className="h-6 w-6" />
@@ -432,11 +521,13 @@ export function CartSheet() {
             </div>
             <div className="mt-auto border-t border-foreground/10 pt-6">
               <button onClick={finish} className={cn(primaryBtn, "w-full")}>
-                I've sent it, clear my cart
+                {sent.code ? "Done" : "I've sent it, clear my cart"}
               </button>
-              <p className="mt-3 text-center text-xs text-muted-foreground">
-                Your cart stays saved until you press this.
-              </p>
+              {!sent.code && (
+                <p className="mt-3 text-center text-xs text-muted-foreground">
+                  Your cart stays saved until you press this.
+                </p>
+              )}
             </div>
           </div>
         ) : !lines.length ? (
@@ -522,7 +613,10 @@ export function CartSheet() {
         ) : (
           <form
             ref={formRef}
-            onSubmit={placeOrder}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void placeOrder("site");
+            }}
             noValidate
             className="flex flex-1 flex-col overflow-hidden"
           >
@@ -569,6 +663,22 @@ export function CartSheet() {
                   <FieldError id="phone-err" msg={errs.phone} />
                 </label>
                 <label className="space-y-1.5">
+                  <span className="text-xs text-muted-foreground">Email</span>
+                  <input
+                    {...fieldProps("email")}
+                    type="email"
+                    value={d.email}
+                    onChange={(e) => set("email", e.target.value)}
+                    placeholder="name@gmail.com"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                  />
+                  <FieldError id="email-err" msg={errs.email} />
+                </label>
+                <label className="space-y-1.5 sm:col-span-2">
                   <span className="text-xs text-muted-foreground">City</span>
                   <input
                     {...fieldProps("city")}
@@ -737,13 +847,29 @@ export function CartSheet() {
                   {orderError}
                 </p>
               )}
-              <button type="submit" className={whatsappBtn} disabled={busy} aria-busy={busy}>
-                <WhatsAppIcon className="h-5 w-5" />
-                {busy ? "Placing your order…" : "Place order on WhatsApp"}
+              <button
+                type="submit"
+                className={cn(primaryBtn, "w-full font-semibold")}
+                disabled={!!busy}
+                aria-busy={busy === "site"}
+              >
+                {busy === "site" ? "Placing your order…" : "Place order"}
               </button>
               <p className="text-center text-xs text-muted-foreground">
-                Your order opens in WhatsApp; we confirm it with you before dispatch.
+                We email your order details and confirm with you before dispatch.
               </p>
+              <button
+                type="button"
+                onClick={() => void placeOrder("whatsapp")}
+                disabled={!!busy}
+                aria-busy={busy === "whatsapp"}
+                className="flex min-h-11 w-full items-center justify-center gap-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline disabled:opacity-50"
+              >
+                <WhatsAppIcon className="h-4 w-4" />
+                {busy === "whatsapp"
+                  ? "Opening WhatsApp…"
+                  : "Prefer WhatsApp? Place it there instead"}
+              </button>
             </div>
           </form>
         )}

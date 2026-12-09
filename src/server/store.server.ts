@@ -252,6 +252,7 @@ export type OrderInput = {
   items: { id: string; qty: number }[];
   name: string;
   phone: string;
+  email: string;
   city: string;
   address: string;
   gift: boolean;
@@ -299,6 +300,9 @@ export async function placeOrder(input: OrderInput): Promise<OrderResult> {
   const phone = normalisePhone(input.phone);
   if (!phone)
     return { ok: false, error: "Enter a Pakistani mobile number, for example 0300 1234567." };
+  const email = input.email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120)
+    return { ok: false, error: "Enter your email address, for example name@gmail.com." };
 
   if (!(await passesTurnstile(input.turnstileToken, ip)))
     return {
@@ -384,15 +388,16 @@ export async function placeOrder(input: OrderInput): Promise<OrderResult> {
       .bind(phone, clip(input.name, 80), clip(input.city, 60)),
     db
       .prepare(
-        `INSERT INTO orders (code, name, phone, city, address, gift, gift_note, recipient_name,
+        `INSERT INTO orders (code, name, phone, email, city, address, gift, gift_note, recipient_name,
            recipient_phone, hide_prices, notes, subtotal, delivery, total, flags, stock_taken, ip,
            coupon, discount)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         code,
         clip(input.name, 80),
         phone,
+        email,
         clip(input.city, 60),
         clip(input.address, 400),
         input.gift ? 1 : 0,
@@ -445,7 +450,7 @@ export async function placeOrder(input: OrderInput): Promise<OrderResult> {
       delivery ? `Delivery: ${rs(delivery)}` : "",
       `Total: ${rs(total)} (Cash on Delivery)`,
       "",
-      `${input.name.trim()}  ${phone}`,
+      `${input.name.trim()}  ${phone}  ${email}`,
       `${input.address.trim()}, ${input.city.trim()}`,
       input.notes.trim() ? `Notes: ${input.notes.trim()}` : "",
       flags.length ? `Flags: ${flags.join(", ")}` : "",
@@ -453,7 +458,11 @@ export async function placeOrder(input: OrderInput): Promise<OrderResult> {
       .filter(Boolean)
       .join("\n"),
   ).catch((e) => console.error("[mail] order alert failed", e));
-  await Promise.race([alert, new Promise((r) => setTimeout(r, 6000))]);
+  const { mailCustomer } = await import("./customer-mail.server");
+  await Promise.race([
+    Promise.all([alert, mailCustomer(code, "placed")]),
+    new Promise((r) => setTimeout(r, 7000)),
+  ]);
 
   return { ok: true, code, subtotal, discount, delivery, total, lines };
 }
@@ -523,6 +532,8 @@ export type OrderRow = {
   status: OrderStatus;
   name: string;
   phone: string;
+  email: string;
+  mailed: string; // order emails already sent: placed, shipped, out, delivered
   city: string;
   address: string;
   gift: number;
@@ -813,6 +824,10 @@ export async function updateOrder(
   const note = input.note?.trim().slice(0, 1000);
   if (note) st.push(event("note", note));
   if (st.length) await db.batch(st);
+  if (input.status === "shipped" || input.status === "delivered") {
+    const { mailSoon } = await import("./customer-mail.server");
+    await mailSoon(input.code, input.status);
+  }
   return { ok: true };
 }
 

@@ -121,6 +121,43 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
     return s.updateOrder(a.email, data, full ? {} : { allowedMoves: s.PACKER_MOVES });
   });
 
+/** Emails the customer that the rider has their parcel (couriers that don't report it themselves). */
+export const adminMailOutForDelivery = createServerFn({ method: "POST" })
+  .validator(z.object({ code: z.string().max(20) }))
+  .handler(async ({ data }) => {
+    const a = await admin("orders.manage");
+    const { getDb } = await import("@/server/env.server");
+    const db = await getDb();
+    const o = await db
+      .prepare("SELECT status, email, mailed FROM orders WHERE code = ?")
+      .bind(data.code)
+      .first<{ status: string; email: string; mailed: string }>();
+    if (!o) return { ok: false as const, error: "Order not found." };
+    if (o.status !== "shipped")
+      return {
+        ok: false as const,
+        error: "Only an order with the courier can be out for delivery.",
+      };
+    if (!o.email) return { ok: false as const, error: "This order has no email address." };
+    if (o.mailed.split(",").includes("out"))
+      return { ok: false as const, error: "The customer already has this email." };
+    const { mailCustomer } = await import("@/server/customer-mail.server");
+    await mailCustomer(data.code, "out");
+    const after = await db
+      .prepare("SELECT mailed FROM orders WHERE code = ?")
+      .bind(data.code)
+      .first<{ mailed: string }>();
+    if (!after?.mailed.split(",").includes("out"))
+      return { ok: false as const, error: "The email couldn't be sent. Try again in a minute." };
+    await db
+      .prepare(
+        "INSERT INTO order_events (order_code, actor, kind, detail) VALUES (?, ?, 'note', 'Emailed: out for delivery')",
+      )
+      .bind(data.code, a.email)
+      .run();
+    return { ok: true as const };
+  });
+
 /* ---------------- Courier ---------------- */
 
 export const adminPostexCities = createServerFn({ method: "GET" }).handler(async () => {

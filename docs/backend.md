@@ -105,7 +105,7 @@ You need a free Cloudflare account. Run these commands from the project folder.
    - Without Gmail, no one can get a sign-in code. In that case, use Cloudflare Access (step 10).
 7. **PostEx (optional):** `npx wrangler secret put POSTEX_TOKEN` with your merchant API token.
    - Without it, type tracking numbers by hand. Everything else still works.
-8. **Deploy:** `npm run build`, then `npx wrangler deploy`. The site goes live at `aghorix.<your-subdomain>.workers.dev`. Add your own domain in the Cloudflare dashboard whenever you like.
+8. **Deploy:** `npm run build`, then `npx wrangler deploy`. The site goes live at `aghorix.<your-subdomain>.workers.dev`. The shop's own domain, aghorixpk.com (and www), is set in `routes` in `wrangler.jsonc`. The domain is registered at Spaceship, and its nameservers point to Cloudflare.
 9. **Bot check (optional):**
    - Create a Turnstile widget in the Cloudflare dashboard.
    - Put its site key in `.env.production` as `VITE_TURNSTILE_SITE_KEY=…`. This key is public.

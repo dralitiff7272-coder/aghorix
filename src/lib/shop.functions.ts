@@ -44,6 +44,7 @@ export const submitOrder = createServerFn({ method: "POST" })
       items: Items,
       name: z.string().trim().min(1).max(160),
       phone: Phone,
+      email: z.string().trim().max(120),
       city: z.string().trim().min(1).max(120),
       address: z.string().trim().min(5).max(800),
       gift: z.boolean().default(false),

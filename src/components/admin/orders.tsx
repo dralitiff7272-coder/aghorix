@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Mail,
   Phone,
   Printer,
   RefreshCw,
@@ -21,6 +22,7 @@ import { toast } from "sonner";
 import {
   adminBookPostex,
   adminHome,
+  adminMailOutForDelivery,
   adminOrder,
   adminOrders,
   adminPostexCities,
@@ -410,6 +412,13 @@ export function OrdersTab({
 
 const REFRESH = ["order", "orders", "overview", "cash", "customers"];
 
+const MAILED_LABEL: Record<string, string> = {
+  placed: "order placed",
+  shipped: "dispatched",
+  out: "out for delivery",
+  delivered: "delivered",
+};
+
 export function OrderSheet({ code, onClose }: { code: string | null; onClose: () => void }) {
   const can = useCan();
   const manage = can("orders.manage");
@@ -435,6 +444,10 @@ export function OrderSheet({ code, onClose }: { code: string | null; onClose: ()
     (data: { phone: string; blocked: boolean; reason: string }) => adminSetBlocked({ data }),
     { invalidate: REFRESH },
   );
+  const outMail = useAct((c: string) => adminMailOutForDelivery({ data: { code: c } }), {
+    success: "Emailed the customer: out for delivery",
+    invalidate: REFRESH,
+  });
 
   const d = detail.data;
   const o = d?.order;
@@ -484,9 +497,27 @@ export function OrderSheet({ code, onClose }: { code: string | null; onClose: ()
             <section className="space-y-1 text-sm">
               <p className="font-display text-2xl leading-tight">{o.name}</p>
               <p className="font-mono">{o.phone}</p>
+              {o.email && (
+                <p>
+                  <a href={`mailto:${o.email}`} className="hover:text-gold-ink">
+                    {o.email}
+                  </a>
+                </p>
+              )}
               <p className="text-muted-foreground">
                 {o.address}, {o.city}
               </p>
+              {o.email && (
+                <p className="text-xs text-muted-foreground">
+                  Emailed:{" "}
+                  {o.mailed
+                    ? o.mailed
+                        .split(",")
+                        .map((k) => MAILED_LABEL[k] ?? k)
+                        .join(", ")
+                    : "nothing yet"}
+                </p>
+              )}
               <p className="pt-1 text-xs text-muted-foreground">
                 {d.customer.orders} order{d.customer.orders === 1 ? "" : "s"} ·{" "}
                 {d.customer.delivered} delivered ·{" "}
@@ -523,6 +554,16 @@ export function OrderSheet({ code, onClose }: { code: string | null; onClose: ()
                   >
                     <WhatsAppIcon className="h-4 w-4" /> Send tracking
                   </a>
+                )}
+                {manage && o.status === "shipped" && o.email && !o.mailed.includes("out") && (
+                  <button
+                    className={btnGhost}
+                    disabled={outMail.isPending}
+                    onClick={() => outMail.mutate(o.code)}
+                  >
+                    <Mail className="h-4 w-4" />
+                    {outMail.isPending ? "Sending…" : "Email: out for delivery"}
+                  </button>
                 )}
                 <a
                   href={`/admin/print?codes=${o.code}`}

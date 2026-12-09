@@ -5,6 +5,7 @@
 // Needs the POSTEX_TOKEN secret, and the pickup address code from the Settings page.
 // Other couriers (TCS, Leopards, M&P) are entered by hand on the order.
 
+import { mailSoon } from "./customer-mail.server";
 import { getDb, getEnv } from "./env.server";
 import {
   getSetting,
@@ -215,6 +216,9 @@ export async function syncTracking(
         changed++;
       }
       await db.batch(st);
+      // Tell the customer when the rider has the parcel, and when it's delivered.
+      if (lastCode === "0004") await mailSoon(o.code, "out");
+      if (known?.to === "delivered") await mailSoon(o.code, "delivered");
     } catch (e) {
       console.error(`[courier] tracking ${o.tracking} failed`, e);
     }

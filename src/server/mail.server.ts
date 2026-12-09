@@ -4,16 +4,25 @@
 
 import { getEnv } from "./env.server";
 
-/** Sends a plain-text email; `to` defaults to the order alert address. */
-export async function sendMail(subject: string, text: string, to?: string): Promise<void> {
+/** Sends an email (plain text, plus an HTML version when given); `to` defaults to the order alert address. */
+export async function sendMail(
+  subject: string,
+  text: string,
+  to?: string,
+  html?: string,
+): Promise<void> {
   const env = await getEnv();
-  if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) return;
   if (import.meta.env.DEV) {
-    console.info(
-      `[mail] (dev, not sent) to ${to ?? env.ORDER_ALERT_TO ?? env.GMAIL_USER}: ${subject}`,
-    );
+    // Nothing is sent from a local copy: each email is saved to .wrangler/dev/mail to look at.
+    console.info(`[mail] (dev, not sent) to ${to ?? env.ORDER_ALERT_TO ?? "owner"}: ${subject}`);
+    const fs = await import("node:fs");
+    const dir = ".wrangler/dev/mail";
+    fs.mkdirSync(dir, { recursive: true });
+    const name = `${Date.now()}-${subject.replace(/[^\w-]+/g, "-").slice(0, 60)}`;
+    fs.writeFileSync(`${dir}/${name}.${html ? "html" : "txt"}`, html ?? text);
     return;
   }
+  if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) return;
   // Loaded only on Workers: it opens the SMTP connection through cloudflare:sockets.
   const { WorkerMailer } = await import("worker-mailer");
   await WorkerMailer.send(
@@ -31,6 +40,7 @@ export async function sendMail(subject: string, text: string, to?: string): Prom
       to: to || env.ORDER_ALERT_TO || env.GMAIL_USER,
       subject,
       text,
+      ...(html ? { html } : {}),
     },
   );
 }
