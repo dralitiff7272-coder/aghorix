@@ -1,7 +1,7 @@
 // Local stand-in for Cloudflare D1 and R2 while running `vite dev`. D1 is SQLite, so Node's
 // built-in SQLite runs the same SQL and the same migrations. Data lives in
 // .wrangler/dev/aghorix.sqlite (git-ignored). Never bundled into the Worker: env.server.ts
-// imports it only in dev (and, temporarily, in the Vercel test mode; see test-mode.server.ts).
+// imports it only in dev.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

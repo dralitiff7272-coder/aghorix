@@ -15,9 +15,6 @@ const onVercel = !!process.env["VERCEL"];
 
 export default defineConfig({
   vite: {
-    // ⚠️ Temporary Vercel test mode switch (see src/server/test-mode.server.ts). False in the
-    // Cloudflare build, so none of that code is bundled there.
-    define: { __AGX_VERCEL__: JSON.stringify(onVercel) },
     // Gmail sending (worker-mailer) imports `cloudflare:sockets`, which exists only on Workers.
     // A Vercel build swaps in a stub; the Cloudflare build is unchanged.
     ...(onVercel

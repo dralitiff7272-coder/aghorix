@@ -4,7 +4,6 @@ import path from "node:path";
 
 export default defineConfig({
   plugins: [react()],
-  define: { __AGX_VERCEL__: "false" },
   test: {
     environment: "jsdom",
     globals: true,
