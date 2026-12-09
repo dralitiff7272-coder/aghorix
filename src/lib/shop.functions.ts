@@ -42,11 +42,12 @@ export const submitOrder = createServerFn({ method: "POST" })
   .validator(
     z.object({
       items: Items,
-      name: z.string().trim().min(1).max(160),
-      phone: Phone,
-      email: z.string().trim().max(120),
-      city: z.string().trim().min(1).max(120),
-      address: z.string().trim().min(5).max(800),
+      // Kept lenient: placeOrder checks these and answers with a message the customer can act on.
+      name: text(160),
+      phone: text(40),
+      email: text(200),
+      city: text(120),
+      address: text(800),
       gift: z.boolean().default(false),
       giftNote: text(300),
       recipientName: text(80),

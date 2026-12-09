@@ -123,7 +123,8 @@ function problems(d: Details): Partial<Record<FieldKey, string>> {
   if (!isPkPhone(d.phone)) out.phone = "Enter a Pakistani mobile number, for example 0300 1234567.";
   if (!isEmail(d.email)) out.email = "Enter your email, for example name@gmail.com.";
   if (!d.city.trim()) out.city = "Enter your city.";
-  if (!d.address.trim()) out.address = "Enter the full delivery address, with house and street.";
+  if (d.address.trim().length < 6)
+    out.address = "Enter the full delivery address, with house and street.";
   if (d.gift && d.recipientPhone.trim() && !isPkPhone(d.recipientPhone))
     out.recipientPhone = "Enter the recipient's mobile number, for example 0300 1234567.";
   return out;
@@ -338,7 +339,7 @@ export function CartSheet() {
       if (via === "site") {
         // Nothing was placed: keep the cart and let them try again, or use WhatsApp.
         setOrderError(
-          "We couldn't place your order just now. The site may have been updated while this page was open: refresh the page and press Place order again. Your cart and details are kept.",
+          "We couldn't place your order just now. Refresh the page and press Place order again; your cart and details are kept. If it still fails, use WhatsApp below.",
         );
         setBusy(false);
         return;

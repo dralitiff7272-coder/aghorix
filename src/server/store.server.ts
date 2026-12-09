@@ -294,9 +294,16 @@ async function passesTurnstile(token: string | undefined, ip: string): Promise<b
   return out.success === true;
 }
 
+/** Shortest delivery address accepted; the checkout form uses the same rule. */
+const MIN_ADDRESS = 6;
+
 export async function placeOrder(input: OrderInput): Promise<OrderResult> {
   const db = await getDb();
   const ip = getRequestHeader("cf-connecting-ip") ?? "";
+  if (!input.name.trim()) return { ok: false, error: "Enter your full name." };
+  if (!input.city.trim()) return { ok: false, error: "Enter your city." };
+  if (input.address.trim().length < MIN_ADDRESS)
+    return { ok: false, error: "Enter the full delivery address, with house and street." };
   const phone = normalisePhone(input.phone);
   if (!phone)
     return { ok: false, error: "Enter a Pakistani mobile number, for example 0300 1234567." };
