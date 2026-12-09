@@ -94,28 +94,22 @@ export async function mailCustomer(code: string, kind: MailKind): Promise<void> 
     ].join("\n");
 
     const html = layout({
-      preheader: m.lines[0] ?? "",
+      base,
+      kind,
+      code: o.code,
       heading: m.heading,
-      body: `<p style="margin:0 0 14px">Hi ${esc(first)},</p>${m.lines
-        .map((l) => `<p style="margin:0 0 14px">${esc(l)}</p>`)
-        .join("")}`,
+      greeting: `Hi ${first},`,
+      lines: m.lines,
       button: m.button,
-      details: `
-        <p style="margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#6b6f76">Order number</p>
-        <p style="margin:2px 0 14px;font-family:Menlo,Consolas,monospace;font-size:22px;font-weight:600;letter-spacing:.06em;color:#1d1f22">${esc(o.code)}</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#1d1f22">
-          ${items
-            .map(
-              (i) =>
-                `<tr><td style="padding:4px 0">${esc(i.name)}${i.qty > 1 ? ` <span style="color:#6b6f76">× ${i.qty}</span>` : ""}</td><td align="right" style="padding:4px 0;white-space:nowrap">${rs(i.unit_price * i.qty)}</td></tr>`,
-            )
-            .join("")}
-          ${o.discount ? `<tr><td style="padding:4px 0;color:#6b6f76">Coupon ${esc(o.coupon)}</td><td align="right" style="padding:4px 0;color:#6b6f76">−${rs(o.discount)}</td></tr>` : ""}
-          <tr><td style="padding:4px 0;color:#6b6f76">Delivery</td><td align="right" style="padding:4px 0;color:#6b6f76">${o.delivery ? rs(o.delivery) : "Free"}</td></tr>
-          <tr><td style="padding:10px 0 0;border-top:1px solid #e4e5e7;font-weight:600">Pay on delivery</td><td align="right" style="padding:10px 0 0;border-top:1px solid #e4e5e7;font-weight:600;white-space:nowrap">${rs(o.total)}</td></tr>
-        </table>
-        <p style="margin:16px 0 0;font-size:13px;color:#6b6f76">Delivering to ${esc(o.address)}, ${esc(o.city)}</p>`,
-      footer: `Questions? WhatsApp us on <a href="https://wa.me/${wa}" style="color:#1d1f22">${esc(waDisplay)}</a>, or just reply to this email.`,
+      items: items.map((i) => ({ name: i.name, qty: i.qty, amount: i.unit_price * i.qty })),
+      discount: o.discount ? { label: `Coupon ${o.coupon}`, amount: o.discount } : null,
+      delivery: o.delivery,
+      total: o.total,
+      deliverTo: `${o.address}, ${o.city}`,
+      strip: content.announcements.slice(0, 3),
+      wa,
+      waDisplay,
+      address: content.contacts.address,
     });
 
     await sendMail(m.subject, text, o.email, html);
@@ -144,12 +138,12 @@ function message(
   switch (kind) {
     case "placed":
       return {
-        subject: `Your AG HORIX order ${o.code} is placed`,
+        subject: `We've received your order ${o.code}`,
         heading: "Thank you for your order",
         lines: [
-          `We've received your order. Your order number is ${o.code}. Please keep it: you'll need it to track your order.`,
-          `We'll call or WhatsApp you on ${o.phone} to confirm it before we dispatch. You pay in cash when the watch arrives. No advance payment.`,
-          `Track it any time at ${trackUrl.replace(/^https?:\/\//, "").replace(/\?.*$/, "")} with your order number and phone number, or press the button below.`,
+          "We've received your order and our team is getting it ready. Keep your order number above: you'll need it to track your order.",
+          `We'll call or WhatsApp you on ${o.phone} to confirm the details before dispatch. You pay when the watch arrives.`,
+          `You can track it any time at ${trackUrl.replace(/^https?:\/\//, "").replace(/\?.*$/, "")} with your order number and phone number.`,
         ],
         button: track,
       };
@@ -158,9 +152,9 @@ function message(
         subject: `Your AG HORIX order ${o.code} is on its way`,
         heading: "Your watch is on its way",
         lines: [
-          `Good news: order ${o.code} has been dispatched and is with the courier.`,
+          "Your order has been dispatched and is now with the courier.",
           courierLine,
-          `Please keep ${rs(o.total)} in cash ready for the rider.`,
+          `Please keep ${rs(o.total)} ready for the rider.`,
         ].filter(Boolean),
         button: courierUrl ? { label: "Track with the courier", url: courierUrl } : track,
       };
@@ -169,8 +163,8 @@ function message(
         subject: `Your AG HORIX order ${o.code} is out for delivery`,
         heading: "Out for delivery today",
         lines: [
-          `The rider has your order ${o.code} and will reach ${who} today.`,
-          `Please keep your phone on and ${rs(o.total)} in cash ready.`,
+          `The rider has your order and will reach ${who} today.`,
+          `Please keep your phone on and ${rs(o.total)} ready.`,
         ],
         button: courierUrl ? { label: "Track with the courier", url: courierUrl } : track,
       };
@@ -179,7 +173,7 @@ function message(
         subject: `Your AG HORIX order ${o.code} is delivered`,
         heading: "Delivered. Enjoy your watch",
         lines: [
-          `Order ${o.code} has been delivered. Thank you for choosing AG HORIX.`,
+          "Your order has been delivered. Thank you for choosing AG HORIX.",
           "If you have a minute, tell us what you think. Your review helps other buyers.",
         ],
         button: { label: "Leave a review", url: trackUrl },
@@ -187,32 +181,127 @@ function message(
   }
 }
 
+/* ---------------- The email itself: the site's light theme, built for email apps ---------------- */
+
+// The light theme's colours (src/styles.css), as hex for email apps.
+const C = {
+  page: "#e9e7e6", // background
+  card: "#fbfaf9",
+  soft: "#f3f1ef", // panels inside the card
+  line: "#dedbd8",
+  ink: "#0a0908", // headings
+  text: "#403c39", // body text
+  quiet: "#6f6a66",
+  button: "#232120",
+  onButton: "#faf8f6",
+  peach: "#efc5a6", // the hero peach
+  peachSoft: "#f7e4d6",
+  bronze: "#874723", // accent text
+};
+const SERIF = "'Bodoni Moda','Bodoni 72',Didot,Georgia,'Times New Roman',serif";
+const SANS = "Montserrat,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const MONO = "'Geist Mono',Menlo,Consolas,'Courier New',monospace";
+
+const STEPS = ["Placed", "Confirmed", "On its way", "Delivered"];
+const STEP_AT: Record<MailKind, number> = { placed: 0, shipped: 2, out: 2, delivered: 3 };
+
+function progress(kind: MailKind) {
+  const at = STEP_AT[kind];
+  const cells = STEPS.map((label, i) => {
+    const done = i < at || kind === "delivered";
+    const now = i === at && kind !== "delivered";
+    const dot = done
+      ? `<td width="26" height="26" align="center" style="width:26px;height:26px;border-radius:13px;background:${C.button};color:${C.onButton};font-size:13px;line-height:26px">&#10003;</td>`
+      : now
+        ? `<td width="26" height="26" align="center" style="width:26px;height:26px;border-radius:13px;background:${C.peach};color:${C.ink};font-size:12px;font-weight:700;line-height:26px">${i + 1}</td>`
+        : `<td width="24" height="24" align="center" style="width:24px;height:24px;border-radius:13px;border:1px solid ${C.line};color:${C.quiet};font-size:12px;line-height:24px">${i + 1}</td>`;
+    const name = kind === "out" && i === 2 ? "Out for delivery" : label;
+    return `<td align="center" valign="top" width="25%" style="padding:0 2px">
+      <table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr>${dot}</tr></table>
+      <div style="margin-top:8px;font-family:${SANS};font-size:11px;line-height:1.3;color:${done || now ? C.ink : C.quiet};font-weight:${now ? 700 : 500}">${name}</div>
+    </td>`;
+  });
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${`<tr>${cells.join("")}</tr>`}</table>`;
+}
+
 function layout(p: {
-  preheader: string;
+  base: string;
+  kind: MailKind;
+  code: string;
   heading: string;
-  body: string;
+  greeting: string;
+  lines: string[];
   button: { label: string; url: string };
-  details: string;
-  footer: string;
+  items: { name: string; qty: number; amount: number }[];
+  discount: { label: string; amount: number } | null;
+  delivery: number;
+  total: number;
+  deliverTo: string;
+  strip: string[];
+  wa: string;
+  waDisplay: string;
+  address: string;
 }) {
+  const row = (left: string, right: string, style = "") =>
+    `<tr><td style="padding:6px 0;${style}">${left}</td><td align="right" style="padding:6px 0;white-space:nowrap;${style}">${right}</td></tr>`;
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(p.heading)}</title></head>
-<body style="margin:0;padding:0;background:#eceef1;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1d1f22">
-<span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(p.preheader)}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eceef1"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
-  <tr><td style="background:#1d1f22;padding:22px 28px">
-    <span style="font-family:'Bodoni Moda',Didot,'Times New Roman',serif;font-size:22px;letter-spacing:.28em;color:#dfe1e4">AG HORIX</span>
-  </td></tr>
-  <tr><td style="padding:30px 28px 8px">
-    <h1 style="margin:0 0 18px;font-family:'Bodoni Moda',Didot,'Times New Roman',serif;font-weight:400;font-size:28px;line-height:1.15;color:#1d1f22">${esc(p.heading)}</h1>
-    <div style="font-size:15px;line-height:1.6;color:#33363b">${p.body}</div>
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 26px"><tr><td style="background:#1d1f22;border-radius:999px">
-      <a href="${esc(p.button.url)}" style="display:inline-block;padding:13px 26px;font-size:14px;font-weight:600;color:#f3d9c2;text-decoration:none">${esc(p.button.label)}</a>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${esc(p.heading)}</title></head>
+<body style="margin:0;padding:0;background:${C.page};font-family:${SANS};color:${C.text};-webkit-text-size-adjust:100%">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page}"><tr><td align="center" style="padding:28px 12px 36px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px">
+
+  ${
+    p.strip.length
+      ? `<tr><td align="center" style="background:${C.peach};border-radius:18px 18px 0 0;padding:9px 16px;font-family:${SANS};font-size:11px;font-weight:600;letter-spacing:.04em;color:${C.ink}">${p.strip.map(esc).join(" &nbsp;&middot;&nbsp; ")}</td></tr>`
+      : ""
+  }
+
+  <tr><td style="background:${C.card};border:1px solid ${C.line};border-top:0;border-radius:${p.strip.length ? "0 0 20px 20px" : "20px"};padding:36px 32px 32px">
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr><td align="center">
+        <a href="${esc(p.base)}" style="text-decoration:none"><img src="${esc(p.base)}/email-logo.png" width="84" alt="AG HORIX" style="display:block;width:84px;height:auto;border:0"></a>
+      </td></tr>
+      <tr><td align="center" style="padding-top:26px">
+        <h1 style="margin:0;font-family:${SERIF};font-weight:400;font-size:32px;line-height:1.12;color:${C.ink}">${esc(p.heading)}</h1>
+      </td></tr>
+      <tr><td align="center" style="padding-top:20px">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="background:${C.peachSoft};border:1px solid ${C.peach};border-radius:14px"><tr><td align="center" style="padding:12px 26px">
+          <div style="font-family:${SANS};font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:${C.bronze}">Order number</div>
+          <div style="margin-top:4px;font-family:${MONO};font-size:24px;font-weight:700;letter-spacing:.08em;color:${C.ink}">${esc(p.code)}</div>
+        </td></tr></table>
+      </td></tr>
+      <tr><td style="padding-top:28px">${progress(p.kind)}</td></tr>
+    </table>
+
+    <div style="height:1px;background:${C.line};margin:28px 0 24px;line-height:1px;font-size:1px">&nbsp;</div>
+
+    <p style="margin:0 0 12px;font-size:15px;line-height:1.65;color:${C.ink};font-weight:600">${esc(p.greeting)}</p>
+    ${p.lines.map((l) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.65;color:${C.text}">${esc(l)}</p>`).join("")}
+
+    <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:22px auto 4px"><tr><td align="center" style="background:${C.button};border-radius:999px">
+      <a href="${esc(p.button.url)}" style="display:inline-block;padding:15px 34px;font-family:${SANS};font-size:14px;font-weight:600;letter-spacing:.02em;color:${C.onButton};text-decoration:none">${esc(p.button.label)}</a>
     </td></tr></table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;background:${C.soft};border-radius:16px"><tr><td style="padding:20px 22px">
+      <div style="font-family:${SANS};font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:${C.bronze};padding-bottom:6px">Your order</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-family:${SANS};font-size:14px;color:${C.ink}">
+        ${p.items.map((i) => row(`${esc(i.name)}${i.qty > 1 ? ` <span style="color:${C.quiet}">&times; ${i.qty}</span>` : ""}`, rs(i.amount))).join("")}
+        ${p.discount ? row(esc(p.discount.label), `&minus;${rs(p.discount.amount)}`, `color:${C.quiet}`) : ""}
+        ${row("Delivery", p.delivery ? rs(p.delivery) : "Free", `color:${C.quiet}`)}
+        ${row("Pay on delivery", rs(p.total), `border-top:1px solid ${C.line};padding-top:12px;font-weight:700;font-size:15px`)}
+      </table>
+      <div style="margin-top:14px;font-family:${SANS};font-size:13px;line-height:1.5;color:${C.quiet}"><strong style="color:${C.text};font-weight:600">Delivering to</strong><br>${esc(p.deliverTo)}</div>
+    </td></tr></table>
+
   </td></tr>
-  <tr><td style="padding:0 28px 28px"><div style="border:1px solid #e4e5e7;border-radius:12px;padding:18px">${p.details}</div></td></tr>
-  <tr><td style="padding:18px 28px 26px;border-top:1px solid #eceef1;font-size:13px;line-height:1.5;color:#6b6f76">${p.footer}</td></tr>
+
+  <tr><td align="center" style="padding:26px 24px 0;font-family:${SANS};font-size:12px;line-height:1.7;color:${C.quiet}">
+    Questions? WhatsApp us on <a href="https://wa.me/${p.wa}" style="color:${C.ink};font-weight:600;text-decoration:none">${esc(p.waDisplay)}</a> or reply to this email.<br>
+    <a href="${esc(p.base)}" style="color:${C.ink};text-decoration:none;font-family:${SERIF};font-size:14px;letter-spacing:.2em">AG HORIX</a><br>
+    ${esc(p.address)}
+  </td></tr>
+
 </table>
 </td></tr></table>
 </body></html>`;

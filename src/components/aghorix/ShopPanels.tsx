@@ -863,9 +863,9 @@ export function CartSheet() {
                 onClick={() => void placeOrder("whatsapp")}
                 disabled={!!busy}
                 aria-busy={busy === "whatsapp"}
-                className="flex min-h-11 w-full items-center justify-center gap-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline disabled:opacity-50"
+                className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border-2 border-[#25D366] bg-[#25D366]/10 text-sm font-semibold text-foreground transition-colors hover:bg-[#25D366]/20 disabled:opacity-50"
               >
-                <WhatsAppIcon className="h-4 w-4" />
+                <WhatsAppIcon className="h-5 w-5 text-[#1fa855]" />
                 {busy === "whatsapp"
                   ? "Opening WhatsApp…"
                   : "Prefer WhatsApp? Place it there instead"}
