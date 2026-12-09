@@ -112,9 +112,9 @@ export function useInView<T extends Element>(ref: React.RefObject<T | null>, mar
 }
 export type Theme = "dark" | "light";
 
-/** Dark is the default; the choice is kept in localStorage and applied as a class on <html>. */
+/** Light is the default; the choice is kept in localStorage and applied as a class on <html>. */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
     setTheme(document.documentElement.classList.contains("light") ? "light" : "dark");

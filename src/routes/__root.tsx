@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "AG HORIX watches, Lahore. Precision on your wrist, style in every detail: automatic skeletons, classic dress watches and jewellery pieces.",
       },
       { name: "author", content: "AG HORIX" },
-      { name: "theme-color", content: "#2f2f2f" },
+      { name: "theme-color", content: "#e9e7e4" },
       { property: "og:title", content: "AG HORIX — Wear the hour. Hear the moment." },
       {
         property: "og:description",
@@ -129,9 +129,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-// Also decides, before first paint, whether the opening dial plays: on every full page load,
-// never with reduced motion, never with ?intro=0 (screenshots), never on /admin.
-const THEME_SCRIPT = `try{var d=document.documentElement,p=new URLSearchParams(location.search),q=p.get("theme");var t=q||localStorage.getItem("agx-theme");if(t==="light")d.classList.add("light");if(p.get("intro")!=="0"&&location.pathname.indexOf("/admin")!==0&&!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("intro-play","intro-hold")}catch(e){}`;
+// Light is the default; dark only when the visitor chose it (or ?theme=dark). Also decides,
+// before first paint, whether the opening dial plays: on every full page load, never with
+// reduced motion, never with ?intro=0 (screenshots), never on /admin.
+const THEME_SCRIPT = `try{var d=document.documentElement,p=new URLSearchParams(location.search),q=p.get("theme");var t=q||localStorage.getItem("agx-theme");if(t!=="dark")d.classList.add("light");else document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#2f2f2f")});if(p.get("intro")!=="0"&&location.pathname.indexOf("/admin")!==0&&!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("intro-play","intro-hold")}catch(e){}`;
 
 function RootShell({ children }: { children: ReactNode }) {
   return (

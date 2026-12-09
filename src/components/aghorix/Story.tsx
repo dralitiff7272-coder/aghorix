@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Instagram } from "lucide-react";
+import { ArrowRight, Instagram, PackageSearch } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Logo, Monogram } from "./brand";
@@ -398,6 +398,13 @@ export function Footer({ home = true }: { home?: boolean }) {
         </div>
         <div>
           <p className={head}>Help</p>
+          <a
+            href="/track"
+            className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-gold px-5 text-sm font-medium text-on-gold transition-colors hover:bg-gold-soft"
+          >
+            <PackageSearch className="h-4 w-4" />
+            Track your order
+          </a>
           <ul className="mt-6 space-y-3">
             {(
               [
@@ -418,11 +425,6 @@ export function Footer({ home = true }: { home?: boolean }) {
               <button onClick={() => shop.open("sizeGuide")} className={item}>
                 Size guide
               </button>
-            </li>
-            <li>
-              <a href="/track" className={item}>
-                Track my order
-              </a>
             </li>
           </ul>
         </div>

@@ -33,11 +33,23 @@ export function Logo({ className }: { className?: string }) {
 }
 
 /** Monogram with the name beside it, for the header and menus. */
-export function Wordmark({ className }: { className?: string }) {
+export function Wordmark({
+  className,
+  nameClassName,
+}: {
+  className?: string;
+  /** Extra classes for the "AG HORIX" text, e.g. to hide it on the narrowest phones. */
+  nameClassName?: string;
+}) {
   return (
     <span className={cn("inline-flex items-center gap-3", className)}>
       <Monogram className="h-7 md:h-8" />
-      <span className="font-display text-[17px] font-medium tracking-[0.24em] text-foreground md:text-lg">
+      <span
+        className={cn(
+          "font-display text-[17px] font-medium tracking-[0.24em] text-foreground md:text-lg",
+          nameClassName,
+        )}
+      >
         AG HORIX
       </span>
     </span>

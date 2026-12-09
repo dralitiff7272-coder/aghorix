@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Heart, Menu, Moon, Search, ShoppingBag, Sun } from "lucide-react";
+import { Heart, Menu, Moon, PackageSearch, Search, ShoppingBag, Sun } from "lucide-react";
 
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -74,7 +74,7 @@ export function Header({
   const cartCount = useShop((s) => s.cart.reduce((n, l) => n + l.qty, 0));
   const wishCount = useShop((s) => s.wishlist.length);
   const iconBtn =
-    "relative grid h-11 w-11 shrink-0 place-items-center rounded-full md:h-10 md:w-10 text-foreground light:text-foreground/90 transition hover:bg-foreground/5 hover:text-foreground";
+    "relative grid h-10 w-10 shrink-0 place-items-center rounded-full min-[400px]:h-11 min-[400px]:w-11 md:h-10 md:w-10 text-foreground light:text-foreground/90 transition hover:bg-foreground/5 hover:text-foreground";
 
   const at = (href: string) => (home ? href : `/${href}`);
   const go = (item: NavItem) => (e: React.MouseEvent) => {
@@ -114,12 +114,13 @@ export function Header({
       </div>
       <div
         className={cn(
-          "mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 transition-[padding] duration-500 md:px-10",
+          "mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 transition-[padding] duration-500 sm:gap-4 sm:px-5 md:px-10",
           scrolled ? "py-1.5" : "py-2",
         )}
       >
         <a href={home ? "#top" : "/"} aria-label="AG HORIX home" className="shrink-0">
-          <Wordmark />
+          {/* Below 380px only the monogram fits beside Track order, search, wishlist, cart, menu. */}
+          <Wordmark nameClassName="max-[379px]:hidden" />
         </a>
 
         <div className="flex items-center gap-0.5 sm:gap-1.5 xl:gap-2">
@@ -130,6 +131,16 @@ export function Header({
               </a>
             ))}
           </nav>
+          {/* Always in view, so customers can find their order without scrolling to the footer. */}
+          <a
+            href="/track"
+            aria-label="Track your order"
+            title="Track your order"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-gold text-[13px] font-medium text-on-gold transition min-[400px]:h-11 min-[400px]:w-11 sm:mr-1 sm:w-auto sm:border sm:border-foreground/20 sm:bg-transparent sm:px-4 sm:text-foreground sm:hover:border-gold sm:hover:text-gold-ink md:h-10"
+          >
+            <PackageSearch className="h-[18px] w-[18px]" />
+            <span className="hidden sm:inline">Track order</span>
+          </a>
           <button
             onClick={() => shop.open("search")}
             aria-label="Search watches"
@@ -157,7 +168,7 @@ export function Header({
             onClick={toggle}
             aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
             title={theme === "light" ? "Dark theme" : "Light theme"}
-            className="hidden h-11 w-11 shrink-0 place-items-center rounded-full border md:h-10 md:w-10 border-foreground/15 min-[400px]:grid text-foreground light:text-foreground/90 transition hover:border-gold hover:text-gold-ink"
+            className="hidden h-11 w-11 shrink-0 place-items-center rounded-full border md:h-10 md:w-10 border-foreground/15 sm:grid text-foreground light:text-foreground/90 transition hover:border-gold hover:text-gold-ink"
           >
             {/* Chosen by CSS so the right icon shows from the first paint. */}
             <Moon className="hidden h-4 w-4 light:block" />
@@ -166,7 +177,7 @@ export function Header({
           <button
             onClick={() => setOpen(true)}
             aria-label="Open menu"
-            className="-mr-2 grid h-11 w-11 place-items-center text-foreground light:text-foreground/90 transition hover:text-gold-ink xl:hidden"
+            className="-mr-2 grid h-10 w-10 shrink-0 place-items-center text-foreground light:text-foreground/90 transition hover:text-gold-ink min-[400px]:h-11 min-[400px]:w-11 xl:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -200,6 +211,13 @@ export function Header({
               </a>
             ))}
           </nav>
+          <a
+            href="/track"
+            className="mt-10 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gold px-6 text-sm font-medium text-on-gold transition-colors hover:bg-gold-soft"
+          >
+            <PackageSearch className="h-4 w-4" />
+            Track your order
+          </a>
         </SheetContent>
       </Sheet>
     </header>

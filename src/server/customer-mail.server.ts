@@ -101,7 +101,8 @@ export async function mailCustomer(code: string, kind: MailKind): Promise<void> 
         .join("")}`,
       button: m.button,
       details: `
-        <p style="margin:0 0 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#6b6f76">Order ${esc(o.code)}</p>
+        <p style="margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#6b6f76">Order number</p>
+        <p style="margin:2px 0 14px;font-family:Menlo,Consolas,monospace;font-size:22px;font-weight:600;letter-spacing:.06em;color:#1d1f22">${esc(o.code)}</p>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:#1d1f22">
           ${items
             .map(
@@ -146,8 +147,9 @@ function message(
         subject: `Your AG HORIX order ${o.code} is placed`,
         heading: "Thank you for your order",
         lines: [
-          `We've received your order ${o.code}. We'll call or WhatsApp you on ${o.phone} to confirm it before we dispatch.`,
-          "You pay in cash when the watch arrives. No advance payment.",
+          `We've received your order. Your order number is ${o.code}. Please keep it: you'll need it to track your order.`,
+          `We'll call or WhatsApp you on ${o.phone} to confirm it before we dispatch. You pay in cash when the watch arrives. No advance payment.`,
+          `Track it any time at ${trackUrl.replace(/^https?:\/\//, "").replace(/\?.*$/, "")} with your order number and phone number, or press the button below.`,
         ],
         button: track,
       };
