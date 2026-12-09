@@ -10,7 +10,7 @@
       "binding": "DB",
       "database_name": "aghorix",
       // From `npx wrangler d1 create aghorix`.
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "aa096ea7-3d34-4302-a298-df54ce4be4ae",
       "migrations_dir": "migrations",
     },
   ],
@@ -19,7 +19,7 @@
       // Watch photos uploaded in the admin panel, and the daily backups.
       // From `npx wrangler r2 bucket create aghorix-media`.
       "binding": "MEDIA",
-      "bucket_name": "REPLACE_WITH_R2_BUCKET_NAME",
+      "bucket_name": "aghorix-media",
     },
   ],
   "observability": { "enabled": true },
