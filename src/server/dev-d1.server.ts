@@ -1,6 +1,7 @@
-// Local stand-in for Cloudflare D1 while running `vite dev`. D1 is SQLite, so Node's built-in
-// SQLite runs the same SQL and the same migrations. Data lives in .wrangler/dev/aghorix.sqlite
-// (git-ignored). Never bundled into the Worker: env.server.ts imports it only in dev.
+// Local stand-in for Cloudflare D1 and R2 while running `vite dev`. D1 is SQLite, so Node's
+// built-in SQLite runs the same SQL and the same migrations. Data lives in
+// .wrangler/dev/aghorix.sqlite (git-ignored). Never bundled into the Worker: env.server.ts
+// imports it only in dev (and, temporarily, in the Vercel test mode; see test-mode.server.ts).
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,9 +19,10 @@ import type {
 const ROOT = process.cwd();
 const DIR = join(ROOT, ".wrangler", "dev");
 
-function open(): DatabaseSync {
-  mkdirSync(DIR, { recursive: true });
-  const db = new DatabaseSync(join(DIR, "aghorix.sqlite"));
+/** Opens (or creates) the database in `dir` and applies any migrations not yet applied. */
+function open(dir: string, migrations: [name: string, sql: string][]): DatabaseSync {
+  mkdirSync(dir, { recursive: true });
+  const db = new DatabaseSync(join(dir, "aghorix.sqlite"));
   db.exec("PRAGMA foreign_keys = ON");
   db.exec(
     "CREATE TABLE IF NOT EXISTS d1_migrations (name TEXT PRIMARY KEY, applied_at TEXT DEFAULT (datetime('now')))",
@@ -28,17 +30,11 @@ function open(): DatabaseSync {
   const done = new Set(
     (db.prepare("SELECT name FROM d1_migrations").all() as { name: string }[]).map((r) => r.name),
   );
-  const migDir = join(ROOT, "migrations");
-  const files = existsSync(migDir)
-    ? readdirSync(migDir)
-        .filter((f) => f.endsWith(".sql"))
-        .sort()
-    : [];
-  for (const f of files) {
+  for (const [f, sql] of [...migrations].sort((a, b) => a[0].localeCompare(b[0]))) {
     if (done.has(f)) continue;
     db.exec("BEGIN");
     try {
-      db.exec(readFileSync(join(migDir, f), "utf8"));
+      db.exec(sql);
       db.prepare("INSERT INTO d1_migrations (name) VALUES (?)").run(f);
       db.exec("COMMIT");
       console.info(`[dev-d1] applied ${f}`);
@@ -107,9 +103,12 @@ class DevD1 implements D1Database {
   }
 }
 
-/** R2 stand-in: files under .wrangler/dev/media, with the content type in a side file. */
+/** R2 stand-in: files under <dir>/media, with the content type in a side file. */
 class DevR2 implements R2Bucket {
-  private root = join(DIR, "media");
+  private root: string;
+  constructor(dir: string) {
+    this.root = join(dir, "media");
+  }
   private path(key: string) {
     const p = join(this.root, ...key.split("/").filter((s) => s && s !== ".."));
     return p;
@@ -157,12 +156,15 @@ function devVars(): Record<string, string> {
   return out;
 }
 
-export function devEnv(): Env {
-  const vars = devVars();
-  const pick = (k: keyof Env) => vars[k] ?? process.env[k];
+/** A database, storage and secrets kept in `dir`, for running outside Cloudflare. */
+export function localEnv(
+  dir: string,
+  migrations: [name: string, sql: string][],
+  pick: (k: keyof Env) => string | undefined,
+): Env {
   return {
-    DB: new DevD1(open()),
-    MEDIA: new DevR2(),
+    DB: new DevD1(open(dir, migrations)),
+    MEDIA: new DevR2(dir),
     OWNER_EMAILS: pick("OWNER_EMAILS"),
     POSTEX_TOKEN: pick("POSTEX_TOKEN"),
     ACCESS_TEAM_DOMAIN: pick("ACCESS_TEAM_DOMAIN"),
@@ -172,4 +174,15 @@ export function devEnv(): Env {
     GMAIL_APP_PASSWORD: pick("GMAIL_APP_PASSWORD"),
     ORDER_ALERT_TO: pick("ORDER_ALERT_TO"),
   };
+}
+
+export function devEnv(): Env {
+  const vars = devVars();
+  const migDir = join(ROOT, "migrations");
+  const migrations: [string, string][] = existsSync(migDir)
+    ? readdirSync(migDir)
+        .filter((f) => f.endsWith(".sql"))
+        .map((f) => [f, readFileSync(join(migDir, f), "utf8")])
+    : [];
+  return localEnv(DIR, migrations, (k) => vars[k] ?? process.env[k]);
 }

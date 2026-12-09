@@ -10,7 +10,7 @@
 
 import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
 
-import { getDb, getEnv } from "./env.server";
+import { getDb, getEnv, isTestMode, testPin } from "./env.server";
 import { sendMail } from "./mail.server";
 
 export type Role = "owner" | "manager" | "packer";
@@ -100,8 +100,14 @@ async function roleOf(email: string): Promise<Role | null> {
 /** Sends a sign-in code if the email may sign in. Always answers the same way. */
 export async function requestCode(rawEmail: string): Promise<{ ok: true; message: string }> {
   const email = rawEmail.trim().toLowerCase();
-  const message =
-    "If that email may sign in, a 6-digit code is on its way. It works for 10 minutes.";
+  let message = "If that email may sign in, a 6-digit code is on its way. It works for 10 minutes.";
+  // ⚠️ Temporary Vercel test mode: the code is the AGX_TEST_PIN setting, and no email is sent.
+  const pin = testPin();
+  if (isTestMode()) {
+    if (!pin)
+      return { ok: true, message: "Test mode is on, but no test PIN (AGX_TEST_PIN) is set." };
+    message = "Test mode: enter your 6-digit test PIN instead of an emailed code.";
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: true, message };
   if (!(await roleOf(email))) return { ok: true, message };
   const db = await getDb();
@@ -112,7 +118,7 @@ export async function requestCode(rawEmail: string): Promise<{ ok: true; message
   if (last && Date.now() - new Date(`${last.created_at.replace(" ", "T")}Z`).getTime() < 60_000)
     return { ok: true, message: "A code was just sent. Wait a minute before asking for another." };
   const n = crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000;
-  const code = n.toString().padStart(6, "0");
+  const code = pin ?? n.toString().padStart(6, "0");
   await db
     .prepare(
       `INSERT INTO login_codes (email, code_hash, expires_at, attempts, created_at)
@@ -123,6 +129,7 @@ export async function requestCode(rawEmail: string): Promise<{ ok: true; message
     .bind(email, await sha256(`${email}:${code}`))
     .run();
   if (import.meta.env.DEV) console.info(`[admin] sign-in code for ${email}: ${code}`);
+  if (pin) return { ok: true, message };
   await sendMail(
     `${code} is your AG HORIX admin code`,
     `Your sign-in code is ${code}\n\nIt works for 10 minutes. If you didn't ask for it, ignore this email.`,

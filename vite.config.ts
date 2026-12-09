@@ -11,12 +11,17 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const onVercel = !!process.env["VERCEL"];
+
 export default defineConfig({
-  // Gmail sending (worker-mailer) imports `cloudflare:sockets`, which exists only on Workers.
-  // A Vercel build swaps in a stub; the Cloudflare build is unchanged.
-  ...(process.env["VERCEL"]
-    ? {
-        vite: {
+  vite: {
+    // ⚠️ Temporary Vercel test mode switch (see src/server/test-mode.server.ts). False in the
+    // Cloudflare build, so none of that code is bundled there.
+    define: { __AGX_VERCEL__: JSON.stringify(onVercel) },
+    // Gmail sending (worker-mailer) imports `cloudflare:sockets`, which exists only on Workers.
+    // A Vercel build swaps in a stub; the Cloudflare build is unchanged.
+    ...(onVercel
+      ? {
           resolve: {
             alias: {
               "cloudflare:sockets": fileURLToPath(
@@ -24,9 +29,9 @@ export default defineConfig({
               ),
             },
           },
-        },
-      }
-    : {}),
+        }
+      : {}),
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

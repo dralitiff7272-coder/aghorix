@@ -58,9 +58,21 @@ export type Env = {
 
 let devEnv: Promise<Env> | undefined;
 
+// ⚠️ TEMPORARY VERCEL TEST MODE (see test-mode.server.ts). Always false in the Cloudflare build.
+export const isTestMode = () => __AGX_VERCEL__ && process.env["AGX_TEST_MODE"] === "1";
+/** The 6-digit PIN that replaces emailed codes in test mode, or null. */
+export const testPin = () => {
+  const pin = isTestMode() ? process.env["AGX_TEST_PIN"]?.trim() : undefined;
+  return pin && /^\d{6}$/.test(pin) ? pin : null;
+};
+
 export async function getEnv(): Promise<Env> {
   if (import.meta.env.DEV) {
     devEnv ??= import("./dev-d1.server").then((m) => m.devEnv());
+    return devEnv;
+  }
+  if (__AGX_VERCEL__ && isTestMode()) {
+    devEnv ??= import("./test-mode.server").then((m) => m.testEnv());
     return devEnv;
   }
   // Nitro's Cloudflare handler puts the Worker's bindings here on every request.
