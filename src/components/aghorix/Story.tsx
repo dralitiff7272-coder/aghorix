@@ -4,7 +4,8 @@ import { ArrowRight, Instagram } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo, Monogram } from "./brand";
 import { useInView, useNow } from "./hooks";
-import { ANNOUNCEMENTS, COURIER, PAYMENT_METHODS } from "./shop-content";
+import { PaymentMark } from "./Assurance";
+import { ANNOUNCEMENTS, PAYMENT_METHOD } from "./shop-content";
 import { shop } from "./store";
 import { GmailIcon, INSTAGRAM_BG, WHATSAPP_BG, WhatsAppIcon } from "./social";
 import { TONE_MUTED, TONE_TEXT, WATCH_SHADOW, WatchStage, cutout, toneFor } from "./Stage";
@@ -195,9 +196,9 @@ function Clock({ now }: { now: Date | null }) {
       {/* Digital complication window, set into the lower dial beneath the hands. */}
       <div className="absolute left-1/2 top-[62%] -translate-x-1/2 text-center">
         <div className="px-3 py-1.5 md:px-4 md:py-2">
-          <p className="flex items-baseline justify-center gap-1 font-mono tabular-nums leading-none text-foreground/90">
+          <p className="flex items-baseline justify-center gap-1 font-mono tabular-nums leading-none text-foreground light:text-foreground/90">
             <span className="text-lg tracking-[0.12em] md:text-2xl">{hhmm}</span>
-            <span className="text-[10px] text-gold md:text-xs">{ss}</span>
+            <span className="text-[10px] text-gold-ink light:text-gold md:text-xs">{ss}</span>
           </p>
         </div>
         <p className="mt-1.5 font-mono text-[8px] uppercase tracking-[0.25em] text-muted-foreground md:text-[9px]">
@@ -262,7 +263,7 @@ export function Finale() {
       <div className="relative overflow-hidden border-t border-foreground/10">
         <div
           aria-hidden="true"
-          className="absolute right-[-12vw] top-1/2 hidden aspect-square h-[130%] -translate-y-1/2 stage-circle-warm rounded-full md:block"
+          className="absolute right-[-12vw] top-1/2 hidden aspect-square h-[130%] -translate-y-1/2 stage-circle-silver rounded-full md:block"
         />
         <img
           src={cutout("/violet-dial.jpg")}
@@ -324,13 +325,9 @@ export function Finale() {
   );
 }
 
-const updatesUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-  "Hi AG HORIX, please send me new releases and offers on WhatsApp.",
-)}`;
-const trackUrl =
-  COURIER.trackingUrl ||
+const updatesUrl = () =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    "Hi AG HORIX, I would like to track my order. My phone number is: ",
+    "Hi AG HORIX, please send me new releases and offers on WhatsApp.",
   )}`;
 
 export function Footer({ home = true }: { home?: boolean }) {
@@ -423,8 +420,8 @@ export function Footer({ home = true }: { home?: boolean }) {
               </button>
             </li>
             <li>
-              <a href={trackUrl} target="_blank" rel="noopener noreferrer" className={item}>
-                Track my order{COURIER.name ? ` (${COURIER.name})` : ""}
+              <a href="/track" className={item}>
+                Track my order
               </a>
             </li>
           </ul>
@@ -454,7 +451,7 @@ export function Footer({ home = true }: { home?: boolean }) {
             New releases and offers, sent on WhatsApp a few times a year.
           </p>
           <a
-            href={updatesUrl}
+            href={updatesUrl()}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-6 inline-flex h-11 items-center gap-2 rounded-full border border-foreground/20 px-5 text-sm transition hover:border-gold hover:text-gold-ink"
@@ -468,11 +465,10 @@ export function Footer({ home = true }: { home?: boolean }) {
         <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-3 px-6 py-6 text-xs text-muted-foreground md:flex-row md:px-10">
           <p>© {new Date().getFullYear()} AG HORIX. All rights reserved.</p>
           <p className="flex flex-wrap items-center gap-2">
-            {PAYMENT_METHODS.map((m) => (
-              <span key={m} className="rounded-full border border-foreground/15 px-2.5 py-0.5">
-                {m}
-              </span>
-            ))}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/12 bg-foreground/[0.03] py-1 pl-1 pr-3 text-foreground light:text-foreground/90">
+              <PaymentMark className="h-6 w-6" />
+              {PAYMENT_METHOD}
+            </span>
           </p>
           <p>{TAGLINE_SECONDARY}</p>
         </div>

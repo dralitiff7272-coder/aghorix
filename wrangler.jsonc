@@ -1,0 +1,26 @@
+// Cloudflare Workers settings for AG HORIX. Nitro merges this into the generated
+// .output/server/wrangler.json at build time. No secrets here: set those with
+// `npx wrangler secret put NAME` (see docs/backend.md).
+{
+  "name": "aghorix",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aghorix",
+      // From `npx wrangler d1 create aghorix`.
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      // Watch photos uploaded in the admin panel, and the daily backups.
+      // From `npx wrangler r2 bucket create aghorix-media`.
+      "binding": "MEDIA",
+      "bucket_name": "REPLACE_WITH_R2_BUCKET_NAME",
+    },
+  ],
+  "observability": { "enabled": true },
+}

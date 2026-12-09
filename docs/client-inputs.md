@@ -45,7 +45,7 @@ Everything in `src/components/aghorix/shop-content.ts` is a placeholder until co
 - **Exchange:** 7-day exchange; replacement within 48 hours for damaged items.
 - **Warranty:** set `WARRANTY_PERIOD`, e.g. `"1-year"`.
 - **Gift wrap:** `GIFT_WRAP_NOTE` currently says it is free.
-- **Payments:** JazzCash, Easypaisa and bank transfer details are sent on WhatsApp.
+- **Payments:** Cash on Delivery only (`PAYMENT_METHOD`). No advance payments are taken.
 - **Open parcel:** if customers may open the parcel before paying (a strong Cash on Delivery
   trust signal), tell us and we will add it to the offer strip and FAQ.
 

@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { notifyWhenBack } from "@/lib/shop.functions";
 import { DELIVERY_ESTIMATE, fitVerdict } from "./shop-content";
 import { WHATSAPP_BG, WhatsAppIcon } from "./social";
 import { TONE_BG, WatchStage, cutout, toneFor, type Tone } from "./Stage";
@@ -29,8 +30,8 @@ import {
   type Watch,
 } from "./watches";
 
-/** The four everyday ways in; a style or best-seller filter picked elsewhere joins them while active. */
-const FILTERS: CollectionFilter[] = [null, "Men", "Women", "New"];
+/** The everyday ways in; a style filter picked elsewhere joins them while active. */
+const FILTERS: CollectionFilter[] = [null, "Men", "Women", "New", "Bestseller"];
 
 type Sort = "featured" | "price-asc" | "price-desc" | "newest";
 const SORTS: { v: Sort; l: string }[] = [
@@ -43,6 +44,8 @@ const SORTS: { v: Sort; l: string }[] = [
 const toneOf = (w: Watch) => toneFor(WATCHES.indexOf(w));
 const badgeLabel = (b: NonNullable<Watch["badge"]>) =>
   b === "New" ? "New arrival" : b === "Bestseller" ? "Best seller" : b;
+/** The label on a watch's photo: "Sold out" wins over its badge. */
+const stageLabel = (w: Watch) => (w.soldOut ? "Sold out" : w.badge ? badgeLabel(w.badge) : null);
 
 /** Heart toggle used on cards and in the watch dialog. */
 export function WishButton({ w, className }: { w: Watch; className?: string }) {
@@ -68,6 +71,12 @@ export function WishButton({ w, className }: { w: Watch; className?: string }) {
 }
 
 export const addToCart = (w: Watch) => {
+  if (w.soldOut || w.hidden) {
+    toast.error(`${w.name} is sold out right now.`, {
+      description: "Message us on WhatsApp and we'll tell you when it's back.",
+    });
+    return;
+  }
   shop.addToCart(w.id);
   toast.success(`${w.name} added to your cart`, {
     action: { label: "View cart", onClick: () => shop.open("cart") },
@@ -83,7 +92,7 @@ export function Collection({ family, onFamily }: Props) {
   const [sort, setSort] = useState<Sort>("featured");
 
   const list = useMemo(() => {
-    const out = WATCHES.filter((w) => matchesFilter(w, family));
+    const out = WATCHES.filter((w) => !w.hidden && matchesFilter(w, family));
     if (sort === "price-asc") out.sort((a, b) => a.price - b.price);
     if (sort === "price-desc") out.sort((a, b) => b.price - a.price);
     if (sort === "newest")
@@ -100,12 +109,9 @@ export function Collection({ family, onFamily }: Props) {
           <div>
             <h2
               data-reveal
-              className="flex items-start gap-4 font-display text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.95]"
+              className="font-display text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.95]"
             >
               The collection
-              <span className="mt-2 font-mono text-sm tracking-normal text-muted-foreground">
-                {String(list.length).padStart(2, "0")}
-              </span>
             </h2>
             <p data-reveal className="mt-5 max-w-md text-muted-foreground">
               Every piece, with its price. Tap a watch for details, sizes and delivery.
@@ -123,7 +129,7 @@ export function Collection({ family, onFamily }: Props) {
                     "inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-[13px] transition-colors duration-300",
                     family === f
                       ? "border-gold bg-gold text-on-gold"
-                      : "border-foreground/15 text-foreground/75 hover:border-foreground/40 hover:text-foreground",
+                      : "border-foreground/15 text-foreground light:text-foreground/90 hover:border-foreground/40 hover:text-foreground",
                   )}
                 >
                   {f ? FILTER_LABEL[f] : "All"}
@@ -181,9 +187,9 @@ export function Collection({ family, onFamily }: Props) {
                       className="absolute inset-0"
                       imgClassName="transition-[scale] duration-[1.4s] ease-out-expo group-hover:scale-[1.06]"
                     >
-                      {w.badge && (
+                      {stageLabel(w) && (
                         <span className="absolute left-3 top-3 rounded-full bg-badge px-2.5 py-1 font-mono text-[11px] text-white md:left-4 md:top-4 md:px-3 md:text-xs">
-                          {badgeLabel(w.badge)}
+                          {stageLabel(w)}
                         </span>
                       )}
                     </WatchStage>
@@ -251,7 +257,7 @@ export const orderOnWhatsApp = (w: Watch) =>
   )}`;
 
 export const relatedTo = (watch: Watch) =>
-  WATCHES.filter((w) => w.id !== watch.id && w.gender === watch.gender)
+  WATCHES.filter((w) => !w.hidden && w.id !== watch.id && w.gender === watch.gender)
     .sort((a, b) => Number(b.family === watch.family) - Number(a.family === watch.family))
     .slice(0, 3);
 
@@ -410,7 +416,65 @@ type DetailProps = {
   page?: boolean;
 };
 
+/** On a sold-out watch: leave a number and the shop messages you when it's back. */
+function NotifyWhenBack({ watch }: { watch: Watch }) {
+  const [phone, setPhone] = useState("");
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [err, setErr] = useState<string | null>(null);
+  if (state === "done")
+    return (
+      <p className="mt-3 rounded-2xl border border-foreground/10 px-4 py-3 text-sm">
+        Thank you. We'll message you on WhatsApp when the {watch.name} is back.
+      </p>
+    );
+  return (
+    <form
+      className="mt-3 space-y-2 rounded-2xl border border-foreground/10 p-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setState("busy");
+        setErr(null);
+        try {
+          const r = await notifyWhenBack({ data: { productId: watch.id, phone } });
+          if (r.ok) setState("done");
+          else {
+            setErr(r.error);
+            setState("idle");
+          }
+        } catch {
+          setErr("Couldn't save that right now. Message us on WhatsApp instead.");
+          setState("idle");
+        }
+      }}
+    >
+      <p className="text-sm font-medium">Tell me when it's back</p>
+      <div className="flex gap-2">
+        <input
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="03XX XXXXXXX"
+          inputMode="tel"
+          aria-label="Your mobile number"
+          className="h-11 w-full rounded-full border border-foreground/15 bg-foreground/[0.03] px-4 text-sm placeholder:text-foreground/40 focus:border-gold focus:outline-none"
+        />
+        <button
+          disabled={state === "busy" || phone.trim().length < 10}
+          className="h-11 shrink-0 rounded-full bg-gold px-5 text-sm font-medium text-on-gold disabled:opacity-50"
+        >
+          Notify me
+        </button>
+      </div>
+      {err && <p className="text-xs text-destructive">{err}</p>}
+    </form>
+  );
+}
+
 export function WatchDetails({ watch, onEnquire, Title, Description, page }: DetailProps) {
+  // Extra photos uploaded in the admin panel: thumbnails switch the main stage.
+  const [shown, setShown] = useState(0);
+  useEffect(() => setShown(0), [watch.id]);
+  const photos = watch.gallery ?? [watch.image];
+  const stageWatch = photos[shown] ? { ...watch, image: photos[shown] } : watch;
   return (
     <div className="grid md:grid-cols-2">
       <div
@@ -426,10 +490,28 @@ export function WatchDetails({ watch, onEnquire, Title, Description, page }: Det
           ? {}
           : { "data-watch-detail-stage": "", style: { viewTransitionName: WATCH_VT } })}
       >
-        <LoupeStage watch={watch} tone={toneOf(watch)} />
-        {watch.badge && (
+        <LoupeStage watch={stageWatch} tone={toneOf(watch)} />
+        {photos.length > 1 && (
+          <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center gap-2">
+            {photos.map((src, i) => (
+              <button
+                key={src}
+                onClick={() => setShown(i)}
+                aria-label={`Photo ${i + 1} of ${photos.length}`}
+                aria-current={i === shown || undefined}
+                className={cn(
+                  "h-12 w-12 overflow-hidden rounded-xl border bg-background/70 backdrop-blur transition",
+                  i === shown ? "border-gold" : "border-foreground/15 opacity-70 hover:opacity-100",
+                )}
+              >
+                <img src={cutout(src)} alt="" className="h-full w-full object-contain" />
+              </button>
+            ))}
+          </div>
+        )}
+        {stageLabel(watch) && (
           <span className="absolute left-5 top-5 z-10 rounded-full bg-badge px-3 py-1 font-mono text-[11px] text-white">
-            {badgeLabel(watch.badge)}
+            {stageLabel(watch)}
           </span>
         )}
       </div>
@@ -447,7 +529,7 @@ export function WatchDetails({ watch, onEnquire, Title, Description, page }: Det
             className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gold px-6 text-sm font-medium text-on-gold transition-colors hover:bg-gold-soft"
           >
             <ShoppingBag className="h-4 w-4" />
-            Add to cart
+            {watch.soldOut ? "Sold out" : "Add to cart"}
           </button>
           <WishButton
             w={watch}
@@ -461,6 +543,7 @@ export function WatchDetails({ watch, onEnquire, Title, Description, page }: Det
             <Share2 className="h-4 w-4" />
           </button>
         </div>
+        {watch.soldOut && <NotifyWhenBack watch={watch} />}
         <a
           href={orderOnWhatsApp(watch)}
           target="_blank"

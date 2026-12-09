@@ -60,7 +60,7 @@ function Index() {
   }, []);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
+    <div className="page-ambient min-h-screen overflow-x-clip bg-background text-foreground">
       <Header scrolled={scrolled} onPick={pickFamily} />
       <main>
         <Hero onView={(w, from) => openWatch(w.id, from)} />

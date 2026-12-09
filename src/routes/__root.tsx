@@ -12,6 +12,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Intro } from "../components/aghorix/Intro";
+import { applyReviews, applySiteContent } from "../components/aghorix/shop-content";
+import { applyCatalogue } from "../components/aghorix/watches";
+import { getShopData } from "../lib/shop.functions";
 import { reportRuntimeError } from "../lib/error-reporting";
 
 function NotFoundComponent() {
@@ -117,6 +120,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),
+  // The catalogue, site text and reviews as set in the admin panel. Re-read at most once a minute.
+  loader: () => getShopData(),
+  staleTime: 60_000,
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -124,8 +130,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 // Also decides, before first paint, whether the opening dial plays: on every full page load,
-// never with reduced motion, never with ?intro=0 (screenshots).
-const THEME_SCRIPT = `try{var d=document.documentElement,p=new URLSearchParams(location.search),q=p.get("theme");var t=q||localStorage.getItem("agx-theme");if(t==="light")d.classList.add("light");if(p.get("intro")!=="0"&&!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("intro-play","intro-hold")}catch(e){}`;
+// never with reduced motion, never with ?intro=0 (screenshots), never on /admin.
+const THEME_SCRIPT = `try{var d=document.documentElement,p=new URLSearchParams(location.search),q=p.get("theme");var t=q||localStorage.getItem("agx-theme");if(t==="light")d.classList.add("light");if(p.get("intro")!=="0"&&location.pathname.indexOf("/admin")!==0&&!matchMedia("(prefers-reduced-motion: reduce)").matches)d.classList.add("intro-play","intro-hold")}catch(e){}`;
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -145,6 +151,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // Before any page renders, so the server and the browser draw the same prices.
+  const data = Route.useLoaderData();
+  applyCatalogue(data?.catalogue ?? []);
+  applySiteContent(data?.content);
+  applyReviews(data?.reviews ?? []);
 
   return (
     <QueryClientProvider client={queryClient}>

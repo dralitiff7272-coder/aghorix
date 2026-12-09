@@ -27,11 +27,14 @@ import { cn } from "@/lib/utils";
 import {
   DELIVERY_ESTIMATE,
   GIFT_WRAP_NOTE,
-  PAYMENT_METHODS,
+  deliveryFor,
+  PAYMENT_METHOD,
   POLICIES,
-  PREPAID_NOTE,
   SIZE_GUIDE,
 } from "./shop-content";
+import { quoteCart, submitOrder } from "@/lib/shop.functions";
+import { PaymentMark } from "./Assurance";
+import { Turnstile } from "./Turnstile";
 import { WHATSAPP_BG, WhatsAppIcon } from "./social";
 import { cutout } from "./Stage";
 import { shop, useShop } from "./store";
@@ -45,7 +48,7 @@ export const primaryBtn =
 const ghostBtn =
   "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-foreground/20 px-6 text-sm transition hover:border-gold hover:text-gold-ink";
 const field =
-  "w-full rounded-xl border border-foreground/15 bg-foreground/[0.03] px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-gold focus:outline-none";
+  "w-full rounded-xl border border-foreground/15 bg-foreground/[0.03] px-4 py-3 text-sm text-foreground placeholder:text-foreground/40 focus:border-gold focus:outline-none";
 /** The WhatsApp-green action used for every order button. */
 const whatsappBtn = cn(
   "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors",
@@ -72,7 +75,6 @@ type Details = {
   phone: string;
   city: string;
   address: string;
-  payment: string;
   gift: boolean;
   giftNote: string;
   recipientName: string;
@@ -86,7 +88,6 @@ const BLANK: Details = {
   phone: "",
   city: "",
   address: "",
-  payment: PAYMENT_METHODS[0]!,
   gift: false,
   giftNote: "",
   recipientName: "",
@@ -124,8 +125,12 @@ function problems(d: Details): Partial<Record<FieldKey, string>> {
 }
 
 type Line = { w: Watch; qty: number };
+/** A line as it goes into the WhatsApp message: priced by the store when it was saved. */
+type MsgLine = { name: string; qty: number; price: number };
 
-function orderMessage(lines: Line[], total: number, d: Details) {
+type Money = { discount: number; coupon: string; delivery: number; total: number };
+
+function orderMessage(lines: MsgLine[], m: Money, d: Details, code: string | null) {
   const gift = d.gift
     ? [
         "",
@@ -137,17 +142,19 @@ function orderMessage(lines: Line[], total: number, d: Details) {
       ]
     : [];
   return [
-    "*New order: AG HORIX*",
+    code ? `*New order ${code}: AG HORIX*` : "*New order: AG HORIX*",
     "",
-    ...lines.map((l, i) => `${i + 1}. ${l.w.name} × ${l.qty}  ${formatPrice(l.w.price * l.qty)}`),
+    ...lines.map((l, i) => `${i + 1}. ${l.name} × ${l.qty}  ${formatPrice(l.price * l.qty)}`),
     "",
-    `*Total:* ${formatPrice(total)} (free delivery)`,
+    m.discount ? `Coupon ${m.coupon}: −${formatPrice(m.discount)}` : "",
+    `Delivery: ${m.delivery ? formatPrice(m.delivery) : "Free"}`,
+    `*Total:* ${formatPrice(m.total)} (Cash on Delivery)`,
     "",
     `Name: ${d.name.trim()}`,
     `Phone: ${d.phone.trim()}`,
     `City: ${d.city.trim()}`,
     `Address: ${d.address.trim()}`,
-    `Payment: ${d.payment}`,
+    `Payment: ${PAYMENT_METHOD}`,
     ...gift,
     d.notes.trim() ? `Notes: ${d.notes.trim()}` : "",
   ]
@@ -171,7 +178,15 @@ export function CartSheet() {
   const [d, setD] = useState<Details>(BLANK);
   const [tried, setTried] = useState(false);
   /** The order as it was sent, so the confirmation step survives the cart changing. */
-  const [sent, setSent] = useState<{ text: string; url: string; total: number } | null>(null);
+  const [sent, setSent] = useState<{
+    text: string;
+    url: string;
+    total: number;
+    code: string | null;
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | undefined>();
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => setD(loadDetails()), []);
@@ -187,14 +202,65 @@ export function CartSheet() {
     const w = byId(l.id);
     return w ? [{ w, qty: l.qty }] : [];
   });
-  const total = lines.reduce((sum, l) => sum + l.w.price * l.qty, 0);
+  const subtotal = lines.reduce((sum, l) => sum + l.w.price * l.qty, 0);
   const count = lines.reduce((n, l) => n + l.qty, 0);
+
+  // Coupon: checked on the server; the discount shown is what the order will get.
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; label: string } | null>(null);
+  const [couponMsg, setCouponMsg] = useState<string | null>(null);
+  const [quoted, setQuoted] = useState<{ discount: number; delivery: number } | null>(null);
+  const cartKey = lines.map((l) => `${l.w.id}:${l.qty}`).join(",");
+  useEffect(() => {
+    // The cart changed: re-price the applied coupon (it may no longer meet its minimum).
+    if (!coupon || !lines.length) {
+      setQuoted(null);
+      return;
+    }
+    let live = true;
+    quoteCart({
+      data: { items: lines.map((l) => ({ id: l.w.id, qty: l.qty })), coupon: coupon.code },
+    })
+      .then((q) => {
+        if (!live) return;
+        if (q.error) {
+          setCoupon(null);
+          setCouponMsg(q.error);
+          setQuoted(null);
+        } else setQuoted({ discount: q.discount, delivery: q.delivery });
+      })
+      .catch(() => live && setQuoted(null));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartKey, coupon?.code]);
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponMsg(null);
+    try {
+      const q = await quoteCart({
+        data: { items: lines.map((l) => ({ id: l.w.id, qty: l.qty })), coupon: code },
+      });
+      if (q.coupon) {
+        setCoupon(q.coupon);
+        setQuoted({ discount: q.discount, delivery: q.delivery });
+      } else setCouponMsg(q.error ?? "That code isn't valid.");
+    } catch {
+      setCouponMsg("Couldn't check the code right now. Try again in a moment.");
+    }
+  };
+  const discount = coupon ? (quoted?.discount ?? 0) : 0;
+  const delivery = quoted?.delivery ?? deliveryFor(subtotal - discount);
+  const total = subtotal - discount + delivery;
 
   const errs = tried ? problems(d) : {};
   const set = <K extends keyof Details>(k: K, v: Details[K]) => setD((p) => ({ ...p, [k]: v }));
 
-  const placeOrder = (e: React.FormEvent) => {
+  const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setTried(true);
     const found = problems(d);
     const first = FIELD_ORDER.find((k) => found[k]);
@@ -203,11 +269,64 @@ export function CartSheet() {
       return;
     }
     if (!lines.length) return;
-    const text = orderMessage(lines, total, d);
+    setOrderError(null);
+    setBusy(true);
+    // Opened now, while the tap still counts, so pop-up blockers allow it; it is pointed at
+    // WhatsApp once the order is saved.
+    const win = window.open("", "_blank");
+    let code: string | null = null;
+    let msgLines: MsgLine[] = lines.map((l) => ({ name: l.w.name, qty: l.qty, price: l.w.price }));
+    let money: Money = { discount, coupon: coupon?.code ?? "", delivery, total };
+    try {
+      const res = await Promise.race([
+        submitOrder({
+          data: {
+            items: lines.map((l) => ({ id: l.w.id, qty: l.qty })),
+            name: d.name,
+            phone: d.phone,
+            city: d.city,
+            address: d.address,
+            gift: d.gift,
+            giftNote: d.giftNote,
+            recipientName: d.recipientName,
+            recipientPhone: d.recipientPhone,
+            hidePrices: d.hidePrices,
+            notes: d.notes,
+            coupon: coupon?.code ?? "",
+            turnstileToken,
+          },
+        }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 9000)),
+      ]);
+      if (!res.ok) {
+        win?.close();
+        setOrderError(res.error);
+        setBusy(false);
+        return;
+      }
+      code = res.code;
+      msgLines = res.lines;
+      money = {
+        discount: res.discount,
+        coupon: coupon?.code ?? "",
+        delivery: res.delivery,
+        total: res.total,
+      };
+    } catch (err) {
+      // The store is unreachable: the order still goes out on WhatsApp, just without a number.
+      console.error("[checkout] order not saved", err);
+    }
+    const text = orderMessage(msgLines, money, d, code);
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-    setSent({ text, url, total });
+    if (win && !win.closed) {
+      win.opener = null;
+      win.location.href = url;
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
+    setSent({ text, url, total: money.total, code });
     setStep("sent");
-    window.open(url, "_blank", "noopener");
+    setBusy(false);
   };
 
   const finish = () => {
@@ -222,6 +341,8 @@ export function CartSheet() {
     }));
     setSent(null);
     setTried(false);
+    setCoupon(null);
+    setCouponInput("");
     setStep("cart");
     shop.open(null);
     toast.success("Thank you. We'll confirm your order on WhatsApp shortly.");
@@ -285,12 +406,18 @@ export function CartSheet() {
             <p className="mt-5 font-display text-3xl leading-tight">
               Your order is ready in WhatsApp.
             </p>
+            {sent.code && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Order number{" "}
+                <span className="font-mono text-base tracking-wide text-gold-ink">{sent.code}</span>
+              </p>
+            )}
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               Press send in the WhatsApp chat that just opened. We confirm every order with you
               before dispatch. If WhatsApp didn't open, use one of the options below, or message us
               on <span className="font-mono text-foreground">{WHATSAPP_DISPLAY}</span>.
             </p>
-            <pre className="mt-6 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 font-sans text-xs leading-relaxed text-foreground/85">
+            <pre className="mt-6 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 font-sans text-xs leading-relaxed text-foreground light:text-foreground/85">
               {sent.text}
             </pre>
             <div className="mt-6 space-y-2">
@@ -374,11 +501,15 @@ export function CartSheet() {
             <div className="space-y-4 border-t border-foreground/10 px-6 py-5">
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Delivery</span>
-                <span className="text-foreground">Free</span>
+                <span className="text-foreground">
+                  {deliveryFor(subtotal) ? formatPrice(deliveryFor(subtotal)) : "Free"}
+                </span>
               </div>
               <div className="flex items-baseline justify-between">
                 <span className="text-sm">Total</span>
-                <span className="font-mono text-2xl tabular-nums">{formatPrice(total)}</span>
+                <span className="font-mono text-2xl tabular-nums">
+                  {formatPrice(subtotal + deliveryFor(subtotal))}
+                </span>
               </div>
               <p className="text-xs text-muted-foreground">
                 {DELIVERY_ESTIMATE}. Cash on Delivery available.
@@ -462,35 +593,15 @@ export function CartSheet() {
                 </label>
               </div>
 
-              <fieldset className="space-y-2">
-                <legend className="mb-2 text-xs text-muted-foreground">Payment</legend>
-                <div className="grid grid-cols-2 gap-2">
-                  {PAYMENT_METHODS.map((m) => (
-                    <label
-                      key={m}
-                      className={cn(
-                        "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition",
-                        d.payment === m
-                          ? "border-gold bg-gold/10"
-                          : "border-foreground/15 hover:border-foreground/30",
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="payment"
-                        value={m}
-                        checked={d.payment === m}
-                        onChange={() => set("payment", m)}
-                        className="accent-[var(--gold)]"
-                      />
-                      {m}
-                    </label>
-                  ))}
-                </div>
-                {d.payment !== PAYMENT_METHODS[0] && (
-                  <p className="text-xs text-muted-foreground">{PREPAID_NOTE}</p>
-                )}
-              </fieldset>
+              <div className="flex items-center gap-3 rounded-xl border border-foreground/15 px-4 py-3">
+                <PaymentMark className="h-9 w-9" />
+                <span className="text-sm">
+                  <span className="block font-medium">{PAYMENT_METHOD}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Pay in cash when your watch arrives. No advance payment.
+                  </span>
+                </span>
+              </div>
 
               <div className="rounded-xl border border-foreground/15">
                 <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4 py-3 text-sm">
@@ -559,13 +670,76 @@ export function CartSheet() {
               />
             </div>
             <div className="space-y-3 border-t border-foreground/10 px-6 py-5">
+              <div className="space-y-1.5 text-sm">
+                {coupon ? (
+                  <div className="flex items-center justify-between gap-3 text-muted-foreground">
+                    <span>
+                      Coupon <span className="font-mono text-foreground">{coupon.code}</span> (
+                      {coupon.label})
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCoupon(null);
+                          setCouponInput("");
+                        }}
+                        className="ml-2 text-xs underline underline-offset-2 hover:text-foreground"
+                      >
+                        Remove
+                      </button>
+                    </span>
+                    <span className="font-mono tabular-nums text-gold-ink">
+                      −{formatPrice(discount)}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      className={cn(field, "h-10 py-2 uppercase placeholder:normal-case")}
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void applyCoupon();
+                        }
+                      }}
+                      placeholder="Coupon code"
+                      aria-label="Coupon code"
+                      maxLength={20}
+                    />
+                    <button
+                      type="button"
+                      onClick={applyCoupon}
+                      className={cn(ghostBtn, "h-10 shrink-0 px-4")}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                )}
+                {couponMsg && <p className="text-xs text-destructive">{couponMsg}</p>}
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Delivery</span>
+                  <span className="text-foreground">
+                    {delivery ? formatPrice(delivery) : "Free"}
+                  </span>
+                </div>
+              </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-sm">Total, free delivery</span>
+                <span className="text-sm">Total, Cash on Delivery</span>
                 <span className="font-mono text-xl tabular-nums">{formatPrice(total)}</span>
               </div>
-              <button type="submit" className={whatsappBtn}>
+              <Turnstile onToken={setTurnstileToken} />
+              {orderError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground"
+                >
+                  {orderError}
+                </p>
+              )}
+              <button type="submit" className={whatsappBtn} disabled={busy} aria-busy={busy}>
                 <WhatsAppIcon className="h-5 w-5" />
-                Place order on WhatsApp
+                {busy ? "Placing your order…" : "Place order on WhatsApp"}
               </button>
               <p className="text-center text-xs text-muted-foreground">
                 Your order opens in WhatsApp; we confirm it with you before dispatch.
@@ -648,7 +822,7 @@ export function SearchDialog() {
       <CommandList>
         <CommandEmpty>No watch matches that search.</CommandEmpty>
         <CommandGroup heading="Watches">
-          {WATCHES.map((w) => (
+          {WATCHES.filter((w) => !w.hidden).map((w) => (
             <CommandItem
               key={w.id}
               value={`${w.name} ${w.family} ${w.gender} ${w.tagline} ${w.specs.map((s) => s.value).join(" ")}`}

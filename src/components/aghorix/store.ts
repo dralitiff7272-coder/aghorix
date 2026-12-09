@@ -3,8 +3,9 @@ import { useSyncExternalStore } from "react";
 import type { CollectionFilter } from "./watches";
 
 /*
- * Shop state with no backend: cart, wishlist and recently viewed watches live in the
- * visitor's browser (localStorage), and orders are sent to WhatsApp at checkout.
+ * Shop state in the browser: cart, wishlist and recently viewed watches live in the
+ * visitor's localStorage. At checkout the order is saved to the store database (see
+ * src/server/store.server.ts) and then sent to WhatsApp.
  * Also holds which panel or dialog is open, so any component can open the cart,
  * a watch, the size guide or a policy without passing callbacks around.
  */

@@ -88,8 +88,8 @@ export function Intro() {
                 return (
                   <text
                     key={n}
-                    x={100 + 111 * Math.sin(a)}
-                    y={100 - 111 * Math.cos(a)}
+                    x={(100 + 111 * Math.sin(a)).toFixed(2)}
+                    y={(100 - 111 * Math.cos(a)).toFixed(2)}
                     className={`intro-num${n === 60 ? " is-top" : ""}`}
                   >
                     {String(n).padStart(2, "0")}

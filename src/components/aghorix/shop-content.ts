@@ -1,7 +1,9 @@
-// Shop terms shown across the site. These are starting placeholders: confirm every line
-// with AG HORIX before launch, then edit them here in one place.
+// Shop terms shown across the site. These are the defaults: the admin panel's Site content
+// page can change any of them without a code change (see applySiteContent at the end).
+// The `let` exports and mutable arrays are deliberate, so every importer sees the change.
 
 import type { PolicyKey } from "./store";
+import { DEFAULT_CONTACTS, setContacts, type Contacts } from "./watches";
 
 export const ANNOUNCEMENTS = [
   "Free delivery all over Pakistan",
@@ -13,45 +15,66 @@ export const ANNOUNCEMENTS = [
  * Warranty length, e.g. "1-year". Left empty until AG HORIX confirms it; once filled in it
  * appears on the trust strip, the FAQ and the warranty policy.
  */
-export const WARRANTY_PERIOD = "";
-const warrantyLead = WARRANTY_PERIOD
-  ? `Every watch has a ${WARRANTY_PERIOD} warranty`
-  : "Every watch is covered by our warranty";
+export let WARRANTY_PERIOD = "";
+const lead = (period: string) =>
+  period ? `Every watch has a ${period} warranty` : "Every watch is covered by our warranty";
+let warrantyLead = lead(WARRANTY_PERIOD);
 
 /** Shown next to the gift option at checkout. Confirm the price with AG HORIX. */
-export const GIFT_WRAP_NOTE = "Gift wrapping is free.";
+export let GIFT_WRAP_NOTE = "Gift wrapping is free.";
 
-/** Shown at checkout when a payment other than Cash on Delivery is chosen. */
-export const PREPAID_NOTE = "We send the payment details on WhatsApp when we confirm your order.";
+export let DELIVERY_ESTIMATE = "Delivered in 2–4 working days across Pakistan";
 
-export const DELIVERY_ESTIMATE = "Delivered in 2–4 working days across Pakistan";
-
-export const TRUST = [
+export const TRUST: { k: "cod" | "ship" | "exchange" | "warranty"; t: string; b: string }[] = [
   { k: "cod", t: "Cash on Delivery", b: "Pay when your watch arrives at your door." },
   { k: "ship", t: "Nationwide delivery", b: "Free shipping to every city, in 2–4 working days." },
   { k: "exchange", t: "7-day exchange", b: "Not the right fit? Exchange it within 7 days." },
   { k: "warranty", t: "Warranty", b: `${warrantyLead} against manufacturing faults.` },
-] as const;
+];
 
 /**
- * Courier tracking. When AG HORIX confirms its courier, fill in the name and the tracking page
- * (e.g. TCS, Leopards or M&P); until then "Track my order" asks on WhatsApp.
+ * Courier shown on the tracking page. `trackingUrl` is the courier's own tracking page with
+ * {tracking} where the tracking number goes, e.g. "https://example.pk/track?cn={tracking}".
  */
 export const COURIER = { name: "", trackingUrl: "" };
+
+/** Delivery charge in PKR, waived from `freeOver` up (0 = always free). */
+export const DELIVERY = { fee: 0, freeOver: 0 };
+export const deliveryFor = (subtotal: number) =>
+  DELIVERY.fee > 0 && !(DELIVERY.freeOver > 0 && subtotal >= DELIVERY.freeOver) ? DELIVERY.fee : 0;
+
+/** Hero order: Nova Classic opens the page, with Azure Facet on its left and Meridian on its right. */
+export const HERO_ORDER = [
+  "nova-classic",
+  "meridian-tank",
+  "lumiere-pave",
+  "aurum-octa",
+  "chronos-skeletal",
+  "obsidian-tonneau",
+  "violetta-fluted",
+  "azure-facet",
+];
 
 /**
  * Customer reviews, shown in a proof section once there are some. Add only real reviews
  * from real customers, with their permission. Example: { name: "Ayesha K.", city: "Karachi",
  * watch: "violetta-fluted", text: "..." }
  */
-export const REVIEWS: { name: string; city: string; watch: string; text: string }[] = [];
+export const REVIEWS: {
+  name: string;
+  city: string;
+  watch: string;
+  text: string;
+  rating?: number;
+}[] = [];
 
-export const PAYMENT_METHODS = ["Cash on Delivery", "JazzCash", "Easypaisa", "Bank Transfer"];
+/** Cash on Delivery only for now: no advance payments are taken. */
+export const PAYMENT_METHOD = "Cash on Delivery";
 
 export const FAQ = [
   {
     q: "Do you offer Cash on Delivery?",
-    a: "Yes. You can pay in cash when your order is delivered, anywhere in Pakistan. JazzCash, Easypaisa and bank transfer are also accepted.",
+    a: "Yes. You can pay in cash when your order is delivered, anywhere in Pakistan. No advance payment is needed.",
   },
   {
     q: "How long does delivery take?",
@@ -109,7 +132,7 @@ export const POLICIES: Record<PolicyKey, { title: string; body: string[] }> = {
   privacy: {
     title: "Privacy Policy",
     body: [
-      "We only use your name, phone number and address to confirm and deliver your order.",
+      "When you order, we keep your name, phone number, address and order details on our order system. We use them only to confirm and deliver your order and to handle exchanges and warranty claims.",
       "We never sell or share your details with anyone except the courier delivering your order.",
       "Your cart and wishlist are stored in your own browser, not on our servers.",
     ],
@@ -123,6 +146,72 @@ export const POLICIES: Record<PolicyKey, { title: string; body: string[] }> = {
     ],
   },
 };
+
+/* ---------------- Editable from the admin panel ---------------- */
+
+export type SiteContent = {
+  announcements: string[];
+  heroOrder: string[];
+  contacts: Contacts;
+  faq: { q: string; a: string }[];
+  policies: Record<PolicyKey, { title: string; body: string[] }>;
+  warrantyPeriod: string;
+  giftWrapNote: string;
+  deliveryEstimate: string;
+  courier: { name: string; trackingUrl: string };
+  delivery: { fee: number; freeOver: number };
+};
+
+/** The text as written in this file, before any admin changes. */
+export const DEFAULT_CONTENT: SiteContent = structuredClone({
+  announcements: ANNOUNCEMENTS,
+  heroOrder: HERO_ORDER,
+  contacts: DEFAULT_CONTACTS,
+  faq: FAQ,
+  policies: POLICIES,
+  warrantyPeriod: WARRANTY_PERIOD,
+  giftWrapNote: GIFT_WRAP_NOTE,
+  deliveryEstimate: DELIVERY_ESTIMATE,
+  courier: COURIER,
+  delivery: DELIVERY,
+});
+
+const refill = <T>(arr: T[], items: readonly T[]) => {
+  arr.length = 0;
+  arr.push(...items);
+};
+
+/** Applies the admin panel's site content (missing parts keep the defaults) in place. */
+export function applySiteContent(c: Partial<SiteContent> | null | undefined) {
+  const v: SiteContent = { ...DEFAULT_CONTENT, ...c };
+  refill(ANNOUNCEMENTS, v.announcements.filter(Boolean));
+  refill(HERO_ORDER, v.heroOrder);
+  setContacts(v.contacts);
+  refill(FAQ, v.faq);
+  for (const k of Object.keys(POLICIES) as PolicyKey[]) {
+    const p = v.policies[k] ?? DEFAULT_CONTENT.policies[k];
+    POLICIES[k] = { title: p.title, body: [...p.body] };
+  }
+  WARRANTY_PERIOD = v.warrantyPeriod;
+  warrantyLead = lead(WARRANTY_PERIOD);
+  TRUST.find((t) => t.k === "warranty")!.b = `${warrantyLead} against manufacturing faults.`;
+  GIFT_WRAP_NOTE = v.giftWrapNote;
+  DELIVERY_ESTIMATE = v.deliveryEstimate;
+  Object.assign(COURIER, DEFAULT_CONTENT.courier, v.courier);
+  Object.assign(DELIVERY, DEFAULT_CONTENT.delivery, v.delivery);
+}
+
+export type ApprovedReview = {
+  name: string;
+  city: string;
+  watch: string;
+  text: string;
+  rating?: number;
+};
+/** Shows the approved reviews from the admin panel (replacing the list in this file). */
+export function applyReviews(list: readonly ApprovedReview[]) {
+  if (list.length) refill(REVIEWS, list);
+}
 
 /** Wrist sizes in centimetres and the case diameters that usually suit them. */
 export const SIZE_GUIDE = [

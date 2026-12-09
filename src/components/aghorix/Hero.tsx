@@ -7,25 +7,20 @@ import {
   WATCHES,
   WHATSAPP_NUMBER,
   formatPrice,
-  matchesFilter,
   type CollectionFilter,
   type Watch,
 } from "./watches";
 import { GmailIcon, SocialIcons, WHATSAPP_BG, WhatsAppIcon } from "./social";
-import { TONE_MUTED, TONE_TEXT, WatchStage, WATCH_SHADOW, cutout, type Tone } from "./Stage";
+import { TONE_TEXT, WatchStage, WATCH_SHADOW, cutout, type Tone } from "./Stage";
+import { HERO_ORDER } from "./shop-content";
 
-/** Hero order: the open-worked skeleton leads, flanked by gold and black. */
-const ORDER = [
-  "chronos-skeletal",
-  "obsidian-tonneau",
-  "violetta-fluted",
-  "azure-facet",
-  "nova-classic",
-  "meridian-tank",
-  "lumiere-pave",
-  "aurum-octa",
-];
-const SLIDES = ORDER.map((id) => WATCHES.find((w) => w.id === id)).filter((w): w is Watch => !!w);
+/** The hero's watches, in the order set on the admin panel's Site content page. */
+const heroSlides = () => {
+  const out = HERO_ORDER.map((id) => WATCHES.find((w) => w.id === id && !w.hidden)).filter(
+    (w): w is Watch => !!w,
+  );
+  return out.length >= 3 ? out : WATCHES.filter((w) => !w.hidden);
+};
 const AUTOPLAY_MS = 3000;
 
 const orderUrl = (w: Watch) =>
@@ -43,6 +38,7 @@ export function Hero({ onView }: { onView: (w: Watch, from?: Element | null) => 
   const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
   const touchX = useRef<number | null>(null);
+  const SLIDES = heroSlides();
   const n = SLIDES.length;
   const step = useCallback((dir: 1 | -1) => setActive((a) => (a + dir + n) % n), [n]);
   /** A deliberate move by the visitor: change slide and hand them control. */
@@ -100,7 +96,7 @@ export function Hero({ onView }: { onView: (w: Watch, from?: Element | null) => 
         go(end < start ? 1 : -1);
       }}
     >
-      {/* Stage: a peach circle from the left, a charcoal circle from the right, grey between. */}
+      {/* Stage: two matching circles, peach in the light theme and silver-graphite in the dark. */}
       <div
         aria-hidden="true"
         className="hero-circle stage-circle-warm absolute top-1/2 rounded-full"
@@ -176,8 +172,8 @@ export function Hero({ onView }: { onView: (w: Watch, from?: Element | null) => 
           aria-label="Next watch"
           className="group flex items-center gap-4 p-1"
         >
-          <span className="hidden h-px w-24 bg-white/60 transition-all duration-500 ease-out-expo group-hover:w-32 lg:block" />
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-chip text-on-chip transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
+          <span className="hidden h-px w-24 bg-[var(--on-stage)]/60 transition-all duration-500 ease-out-expo group-hover:w-32 lg:block" />
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--on-stage)] text-[var(--stage-peach)] transition-transform duration-500 ease-out-expo group-hover:translate-x-1">
             <ChevronRight className="h-5 w-5" />
           </span>
         </button>
@@ -188,7 +184,7 @@ export function Hero({ onView }: { onView: (w: Watch, from?: Element | null) => 
         <h2
           key={current.id}
           aria-live={playing ? "off" : "polite"}
-          className="hero-title font-sans text-[clamp(1.6rem,3.4vw,2.75rem)] font-bold uppercase leading-none tracking-[-0.01em]"
+          className="hero-title font-sans text-[clamp(1.6rem,3.4vw,2.75rem)] font-bold uppercase leading-none tracking-[-0.01em] text-hero-peach light:text-white"
         >
           {current.name}
         </h2>
@@ -236,7 +232,7 @@ export function Hero({ onView }: { onView: (w: Watch, from?: Element | null) => 
       </div>
 
       {/* Brand line, bottom left on wide screens */}
-      <h1 className="absolute bottom-[calc(7%+4.5rem)] left-[6%] z-40 hidden max-w-[15rem] font-display text-2xl leading-tight text-[var(--on-stage)] xl:block">
+      <h1 className="absolute bottom-[calc(7%+4.5rem)] left-[6%] z-40 hidden max-w-[15rem] font-display text-2xl leading-tight text-hero-peach light:text-[var(--on-stage)] xl:block">
         Wear the hour.
         <br />
         Hear the moment.
@@ -273,6 +269,10 @@ export function Hero({ onView }: { onView: (w: Watch, from?: Element | null) => 
   );
 }
 
+/** Tiles differ in width but share a height, so their circles are sized from the height
+ *  (capped by the width on narrow phones) and come out the same on every tile. */
+const TILE_DISC = "w-[min(86cqw,80cqh)]";
+
 const TILES: {
   family: CollectionFilter;
   title: string;
@@ -291,14 +291,14 @@ const TILES: {
     family: "Jewellery",
     title: "Lumière",
     sub: "Jewellery",
-    tone: "peach",
+    tone: "grey",
     images: ["/violet-dial.jpg"],
   },
   {
     family: null,
     title: "Every",
     sub: "watch",
-    tone: "grey",
+    tone: "charcoal",
     images: ["/gold-black.jpg", "/blue-elegance.jpg", "/crystal-silver.jpg"],
   },
 ];
@@ -313,15 +313,11 @@ export function SeriesTiles({ onPick }: { onPick: (f: CollectionFilter) => void 
     >
       <div className="mx-auto grid max-w-[1440px] gap-4 md:grid-cols-[1.25fr_1fr_1fr] md:gap-5">
         {TILES.map((t, i) => {
-          const count = WATCHES.filter((w) => matchesFilter(w, t.family)).length;
           const lift =
             "transition-transform duration-[1.4s] ease-out-expo group-hover:-translate-y-[calc(50%+10px)]";
           const label = (
             <>
-              <div className="absolute inset-x-7 top-7 flex items-start justify-between">
-                <span className={cn("font-mono text-xs", TONE_MUTED[t.tone])}>
-                  {String(count).padStart(2, "0")} {count === 1 ? "piece" : "pieces"}
-                </span>
+              <div className="absolute inset-x-7 top-7 flex items-start justify-end">
                 <span
                   className={cn(
                     "grid h-11 w-11 place-items-center rounded-full transition duration-500 ease-out-expo group-hover:rotate-45",
@@ -336,7 +332,7 @@ export function SeriesTiles({ onPick }: { onPick: (f: CollectionFilter) => void 
                 <p
                   className={cn(
                     "mt-1 font-display text-4xl italic leading-none md:text-5xl",
-                    t.tone === "charcoal" ? "text-announce" : "opacity-60",
+                    t.tone === "charcoal" ? "text-gold-ink light:text-announce" : "opacity-60",
                   )}
                 >
                   {t.sub}
@@ -356,7 +352,8 @@ export function SeriesTiles({ onPick }: { onPick: (f: CollectionFilter) => void 
                 <WatchStage
                   src={t.images[0]!}
                   tone={t.tone}
-                  className="absolute inset-0"
+                  className="absolute inset-0 [container-type:size]"
+                  discClassName={TILE_DISC}
                   imgClassName={cn("top-[40%] h-[50%] md:top-[44%] md:h-[60%]", lift)}
                 >
                   {label}
@@ -365,7 +362,8 @@ export function SeriesTiles({ onPick }: { onPick: (f: CollectionFilter) => void 
                 <WatchStage
                   src={t.images[1]!}
                   tone={t.tone}
-                  className="absolute inset-0"
+                  className="absolute inset-0 [container-type:size]"
+                  discClassName={TILE_DISC}
                   imgClassName={cn("top-[40%] z-10 h-[46%] md:top-[44%] md:h-[56%]", lift)}
                 >
                   {t.images

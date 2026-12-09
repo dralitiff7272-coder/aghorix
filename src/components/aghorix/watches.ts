@@ -1,16 +1,43 @@
-// All AG HORIX catalogue content lives here. Edit names, prices and copy in this one file.
+// The AG HORIX catalogue as written in code. The admin panel can change any of it (and add
+// watches) without a code change: see applyCatalogue below, fed from the store database.
 
+/*
+ * Contact details. These are the defaults; the admin panel's Site content page can change them
+ * (setContacts). They are `let` so every importer sees the change.
+ */
 /** Enquiries open the visitor's mail app addressed to this inbox. */
-export const ENQUIRY_EMAIL = "helloaghorix@gmail.com";
-
+export let ENQUIRY_EMAIL = "helloaghorix@gmail.com";
 /** Social links. WhatsApp is in international format, digits only (0328 189 3411 in Pakistan). */
-export const INSTAGRAM_URL = "https://www.instagram.com/helloaghorix";
-export const WHATSAPP_NUMBER = "923281893411";
+export let INSTAGRAM_URL = "https://www.instagram.com/helloaghorix";
+export let WHATSAPP_NUMBER = "923281893411";
 /** How the WhatsApp number is shown to visitors. */
-export const WHATSAPP_DISPLAY = "+92 328 189 3411";
+export let WHATSAPP_DISPLAY = "+92 328 189 3411";
+export let ADDRESS = "DHA Phase 3, Lahore, Pakistan, 54000";
+export let MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ADDRESS)}`;
 
-export const ADDRESS = "DHA Phase 3, Lahore, Pakistan, 54000";
-export const MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ADDRESS)}`;
+export type Contacts = {
+  whatsapp: string;
+  whatsappDisplay: string;
+  email: string;
+  instagram: string;
+  address: string;
+};
+export const DEFAULT_CONTACTS: Contacts = {
+  whatsapp: WHATSAPP_NUMBER,
+  whatsappDisplay: WHATSAPP_DISPLAY,
+  email: ENQUIRY_EMAIL,
+  instagram: INSTAGRAM_URL,
+  address: ADDRESS,
+};
+export function setContacts(c: Partial<Contacts> | undefined) {
+  const v = { ...DEFAULT_CONTACTS, ...c };
+  WHATSAPP_NUMBER = v.whatsapp.replace(/\D/g, "");
+  WHATSAPP_DISPLAY = v.whatsappDisplay;
+  ENQUIRY_EMAIL = v.email;
+  INSTAGRAM_URL = v.instagram;
+  ADDRESS = v.address;
+  MAP_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ADDRESS)}`;
+}
 
 /** Brand taglines. */
 export const TAGLINE = "Wear the hour. Hear the moment.";
@@ -53,7 +80,12 @@ export type Watch = {
   tagline: string;
   description: string;
   specs: { label: string; value: string }[];
-  badge?: "New" | "Bestseller" | "Limited";
+  badge?: "New" | "Bestseller" | "Limited" | undefined;
+  /** Every photo, main one first, when the admin panel has uploaded more than the catalogue's. */
+  gallery?: string[] | undefined;
+  /** Set from the admin panel (see applyCatalogue): out of stock, or taken off the site. */
+  soldOut?: boolean;
+  hidden?: boolean;
 };
 
 export const WATCHES: Watch[] = [
@@ -213,3 +245,100 @@ export const formatPrice = (n: number) =>
         currency: "USD",
         maximumFractionDigits: 0,
       }).format(n);
+
+/** The catalogue as written above, before any admin changes, and its order. */
+const BASE = new Map(WATCHES.map((w, i) => [w.id, { ...structuredClone(w), index: i }]));
+export const baseWatch = (id: string): Watch | undefined => BASE.get(id);
+export const basePrice = (id: string) => BASE.get(id)?.price;
+export const isCatalogueId = (id: string) => BASE.has(id);
+
+export const FAMILIES: WatchFamily[] = ["Automatic", "Classic", "Jewellery"];
+export const BADGES = ["New", "Bestseller", "Limited"] as const;
+
+/**
+ * One watch as the store database describes it. Fields left out keep the catalogue value;
+ * `custom` watches were added in the admin panel and have every field.
+ */
+export type CataloguePatch = {
+  id: string;
+  custom: boolean;
+  name?: string | undefined;
+  family?: string | undefined;
+  gender?: string | undefined;
+  price?: number | undefined;
+  tagline?: string | undefined;
+  description?: string | undefined;
+  specs?: { label: string; value: string }[] | undefined;
+  images?: string[] | undefined;
+  badge?: string | null | undefined; // null = catalogue badge, "" = none
+  sort?: number | undefined;
+  soldOut: boolean;
+  hidden: boolean;
+};
+
+/** Watches added in the admin panel, kept so the same object is reused between updates. */
+const ADDED = new Map<string, Watch>();
+
+/**
+ * Applies the admin panel's catalogue to WATCHES in place, so every component that reads it
+ * sees the same thing. Runs before render on the server and in the browser with the same
+ * data, so both agree.
+ */
+export function applyCatalogue(patches: readonly CataloguePatch[]) {
+  const byId = new Map(patches.map((p) => [p.id, p]));
+  const list: { w: Watch; sort: number }[] = [];
+  const patch = (w: Watch, base: Watch | undefined, p: CataloguePatch | undefined) => {
+    w.name = p?.name || base?.name || w.name;
+    w.family = (FAMILIES as string[]).includes(p?.family ?? "")
+      ? (p!.family as WatchFamily)
+      : (base?.family ?? w.family);
+    w.gender = p?.gender === "Men" || p?.gender === "Women" ? p.gender : (base?.gender ?? w.gender);
+    w.price = p?.price ?? base?.price ?? w.price;
+    w.tagline = p?.tagline ?? base?.tagline ?? w.tagline;
+    w.description = p?.description ?? base?.description ?? w.description;
+    w.specs = p?.specs ?? base?.specs ?? w.specs;
+    const images = p?.images?.length ? p.images : null;
+    w.image = images ? images[0]! : (base?.image ?? w.image);
+    w.gallery = images && images.length > 1 ? images : undefined;
+    const badge = p?.badge;
+    if (badge == null) w.badge = base?.badge;
+    else
+      w.badge = (BADGES as readonly string[]).includes(badge)
+        ? (badge as Watch["badge"])
+        : undefined;
+    w.soldOut = p?.soldOut ?? false;
+    w.hidden = p?.hidden ?? false;
+  };
+  for (const [id, base] of BASE) {
+    const w = WATCHES.find((x) => x.id === id) ?? ADDED.get(id) ?? { ...structuredClone(base) };
+    const p = byId.get(id);
+    patch(w, base, p);
+    list.push({ w, sort: p?.sort ?? base.index });
+  }
+  for (const p of patches) {
+    if (!p.custom || BASE.has(p.id) || !p.name || !p.images?.length) continue;
+    let w = ADDED.get(p.id);
+    if (!w) {
+      w = {
+        id: p.id,
+        name: p.name,
+        family: "Classic",
+        gender: "Men",
+        price: p.price ?? 0,
+        image: p.images[0]!,
+        tagline: "",
+        description: "",
+        specs: [],
+      };
+      ADDED.set(p.id, w);
+    }
+    patch(w, undefined, p);
+    list.push({ w, sort: p.sort ?? 1000 });
+  }
+  list.sort((a, b) => a.sort - b.sort);
+  WATCHES.length = 0;
+  WATCHES.push(...list.map((x) => x.w));
+}
+
+/** Watches shown to visitors (not hidden from the admin panel). */
+export const visibleWatches = () => WATCHES.filter((w) => !w.hidden);

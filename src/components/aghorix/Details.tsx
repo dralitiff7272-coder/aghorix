@@ -98,7 +98,7 @@ export function Details() {
                 />
               ))}
             </div>
-            <div className="absolute left-1/2 top-1/2 aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 stage-circle-warm rounded-full" />
+            <div className="absolute left-1/2 top-1/2 aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 stage-circle-silver rounded-full" />
             <img
               src={cutout("/black-tonneau.jpg")}
               alt="AG HORIX Obsidian Tonneau, open-worked dial"

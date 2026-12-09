@@ -1,0 +1,22 @@
+# Copy to .dev.vars (git-ignored) to test these locally with `npm run dev`.
+# In production set each one with: npx wrangler secret put NAME
+# Leave any of them out and that feature is simply switched off.
+
+# Who may sign in to /admin as owner (comma-separated). More people are added in the panel's Team page.
+OWNER_EMAILS=
+
+# PostEx merchant API token (ask PostEx or find it in your merchant portal). Leave empty to enter tracking numbers by hand.
+POSTEX_TOKEN=
+
+# Gmail account that sends new-order alerts and admin sign-in codes, and its 16-character app password
+GMAIL_USER=
+GMAIL_APP_PASSWORD=
+# Where the alerts go (defaults to GMAIL_USER)
+ORDER_ALERT_TO=
+
+# Cloudflare Turnstile secret key (the public site key goes in VITE_TURNSTILE_SITE_KEY)
+TURNSTILE_SECRET=
+
+# Optional: Cloudflare Access in front of /admin instead of emailed codes (dev is always signed in)
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=

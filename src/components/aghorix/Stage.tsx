@@ -1,18 +1,20 @@
 import { cn } from "@/lib/utils";
 
 /*
- * The hero's three stage colours, reused wherever a watch is shown so every picture on the
- * site sits on the same peach / grey / charcoal ground instead of its original studio backdrop.
+ * Stage colours for watch pictures, so every photo sits on the same ground instead of its
+ * original studio backdrop. Peach is kept for the hero alone; everything below it alternates
+ * grey and charcoal.
  */
 export type Tone = "peach" | "grey" | "charcoal";
 
-const TONES: Tone[] = ["peach", "grey", "charcoal"];
+const TONES: Tone[] = ["grey", "charcoal"];
 export const toneFor = (i: number): Tone => TONES[i % TONES.length]!;
 
+/** Flat colour in the light theme; a top-lit display case in the dark (see styles.css). */
 export const TONE_BG: Record<Tone, string> = {
-  peach: "bg-[var(--stage-peach)]",
-  grey: "bg-[var(--stage-grey)]",
-  charcoal: "bg-[var(--stage-charcoal)]",
+  peach: "[background:var(--stage-peach-bg)]",
+  grey: "[background:var(--stage-grey-bg)]",
+  charcoal: "[background:var(--stage-charcoal-bg)]",
 };
 /** Edge of each panel: a fine peach rim marks the warm stage in the dark theme. */
 const TONE_RIM: Record<Tone, string> = {
@@ -39,7 +41,10 @@ export const TONE_MUTED: Record<Tone, string> = {
 };
 
 /** The transparent cut-out made from a catalogue photo. */
-export const cutout = (src: string) => src.replace(/^\/(.*)\.jpg$/, "/cutouts/$1.webp");
+/** The background-free version of a catalogue photo. Photos uploaded in the admin (/media/…) have
+ *  no cutout, so they are used as they are. */
+export const cutout = (src: string) =>
+  src.startsWith("/media/") ? src : src.replace(/^\/(.*)\.jpg$/, "/cutouts/$1.webp");
 
 export const WATCH_SHADOW =
   "[filter:drop-shadow(0_28px_26px_rgb(0_0_0/0.3))_drop-shadow(0_6px_8px_rgb(0_0_0/0.2))]";
@@ -51,6 +56,7 @@ export function WatchStage({
   tone,
   className,
   imgClassName,
+  discClassName,
   disc = true,
   eager = false,
   style,
@@ -61,6 +67,8 @@ export function WatchStage({
   tone: Tone;
   className?: string;
   imgClassName?: string;
+  /** Overrides the disc size (it defaults to 86% of the stage width). */
+  discClassName?: string;
   disc?: boolean;
   eager?: boolean;
   /** Used to name the panel for the zoom-open view transition. */
@@ -79,6 +87,7 @@ export function WatchStage({
           className={cn(
             "absolute left-1/2 top-1/2 aspect-square w-[86%] -translate-x-1/2 -translate-y-1/2 rounded-full",
             TONE_DISC[tone],
+            discClassName,
           )}
         />
       )}

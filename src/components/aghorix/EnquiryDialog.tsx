@@ -44,7 +44,7 @@ export function EnquiryDialog({ open, onOpenChange, watch }: Props) {
   };
 
   const field =
-    "w-full border-b border-foreground/15 bg-transparent py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-gold focus:outline-none transition-colors";
+    "w-full border-b border-foreground/15 bg-transparent py-3 text-sm text-foreground placeholder:text-foreground/40 focus:border-gold focus:outline-none transition-colors";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -66,7 +66,7 @@ export function EnquiryDialog({ open, onOpenChange, watch }: Props) {
                   <WatchStage
                     key={w.id}
                     src={w.image}
-                    tone={(["peach", "grey", "charcoal", "peach"] as const)[i]!}
+                    tone={(["grey", "charcoal", "grey", "charcoal"] as const)[i]!}
                     disc={false}
                     eager
                     imgClassName="h-[70%]"

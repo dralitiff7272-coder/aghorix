@@ -1,5 +1,7 @@
 import { Banknote, RefreshCw, ShieldCheck, Truck } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
 import {
   Accordion,
   AccordionContent,
@@ -7,14 +9,28 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { MiniCard } from "./Collection";
-import { FAQ, PAYMENT_METHODS, REVIEWS, TRUST } from "./shop-content";
+import { FAQ, PAYMENT_METHOD, REVIEWS, TRUST } from "./shop-content";
 import { INSTAGRAM_URL } from "./watches";
 import { useShop } from "./store";
 import { WATCHES, type Watch } from "./watches";
 
 const ICONS = { cod: Banknote, ship: Truck, exchange: RefreshCw, warranty: ShieldCheck };
 
-/** Cash on Delivery, delivery, exchange and warranty, then the accepted payment methods. */
+/** The cash mark shown beside "Cash on Delivery". */
+export function PaymentMark({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full bg-foreground/8 text-foreground",
+        className,
+      )}
+    >
+      <Banknote className="h-[46%] w-[46%]" aria-hidden />
+    </span>
+  );
+}
+
+/** Cash on Delivery, delivery, exchange and warranty, then how payment works. */
 export function TrustBadges() {
   return (
     <section aria-label="Why shop with AG HORIX" className="px-6 pt-16 md:px-10">
@@ -35,16 +51,21 @@ export function TrustBadges() {
             );
           })}
         </ul>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-foreground/10 px-6 py-4 md:px-7">
-          <span className="text-xs text-muted-foreground">We accept</span>
-          {PAYMENT_METHODS.map((m) => (
-            <span
-              key={m}
-              className="rounded-full border border-foreground/15 px-3 py-1 text-xs text-foreground/85"
-            >
-              {m}
+        <div className="flex flex-col gap-4 border-t border-foreground/10 px-6 py-5 md:flex-row md:items-center md:gap-6 md:px-7">
+          <p className="shrink-0 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            Payment
+          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="flex h-12 items-center gap-2.5 rounded-full border border-foreground/10 bg-background py-1.5 pl-1.5 pr-4 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_6px_16px_-10px_rgb(0_0_0/0.25)]">
+              <PaymentMark className="h-9 w-9" />
+              <span className="text-[13px] font-medium leading-tight text-foreground">
+                {PAYMENT_METHOD}
+              </span>
             </span>
-          ))}
+            <span className="text-sm text-muted-foreground">
+              Pay in cash when your watch arrives. No advance payment.
+            </span>
+          </div>
         </div>
       </div>
     </section>
@@ -97,17 +118,19 @@ export function Reviews() {
           </a>
         </div>
         <ul className="mt-10 grid gap-5 md:grid-cols-3">
-          {REVIEWS.slice(0, 6).map((r) => {
+          {REVIEWS.slice(0, 6).map((r, i) => {
             const w = WATCHES.find((x) => x.id === r.watch);
             return (
               <li
-                key={r.name + r.text}
+                key={`${i}-${r.name}`}
                 className="rounded-3xl border border-foreground/10 bg-card/60 p-7"
               >
                 <blockquote className="font-display text-xl leading-snug">“{r.text}”</blockquote>
                 <p className="mt-5 text-sm text-muted-foreground">
                   {r.name}, {r.city}
-                  {w && <span className="text-foreground/80"> · {w.name}</span>}
+                  {w && (
+                    <span className="text-foreground light:text-foreground/90"> · {w.name}</span>
+                  )}
                 </p>
               </li>
             );

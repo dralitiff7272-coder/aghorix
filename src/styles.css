@@ -133,6 +133,7 @@
   --color-steel: var(--steel);
   --color-surface: var(--surface);
   --color-hero-field: var(--hero-field);
+  --color-hero-peach: var(--hero-peach);
   --color-header-bar: var(--header-bar);
   --color-badge: var(--badge);
   --color-announce: var(--announce);
@@ -182,49 +183,50 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Dark (default): charcoal and graphite, warm ivory type, peach accent. */
+/* Dark (default): a watch showroom at night. Steel-black surfaces, white type, brushed-silver
+   controls; peach only as warm light (highlight text, focus, selection, light pools). */
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.275 0 0);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.325 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.325 0 0);
-  --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.86 0.058 58);
+  --background: oklch(0.205 0.004 255);
+  --foreground: oklch(1 0 0);
+  --card: oklch(0.255 0.005 255);
+  --card-foreground: oklch(1 0 0);
+  --popover: oklch(0.255 0.005 255);
+  --popover-foreground: oklch(1 0 0);
+  --primary: oklch(0.86 0.006 250);
   --primary-foreground: oklch(0.19 0.006 50);
-  --secondary: oklch(0.31 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.31 0 0);
-  --muted-foreground: oklch(0.78 0 0);
-  --accent: oklch(0.33 0 0);
-  --accent-foreground: oklch(0.97 0 0);
+  --secondary: oklch(0.24 0.004 255);
+  --secondary-foreground: oklch(1 0 0);
+  --muted: oklch(0.24 0.004 255);
+  --muted-foreground: oklch(1 0 0);
+  --accent: oklch(0.275 0.005 255);
+  --accent-foreground: oklch(1 0 0);
   --destructive: oklch(0.66 0.19 25);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.95 0 0 / 11%);
-  --input: oklch(0.95 0 0 / 18%);
+  --border: oklch(0.92 0.01 255 / 10%);
+  --input: oklch(0.92 0.01 255 / 16%);
   --ring: oklch(0.86 0.058 58);
-  --gold: oklch(0.86 0.058 58);
-  --gold-soft: oklch(0.9 0.045 60);
-  --gold-ink: oklch(0.86 0.058 58);
+  --gold: oklch(0.86 0.006 250);
+  --gold-soft: oklch(0.92 0.004 250);
+  --gold-ink: oklch(0.86 0.058 58); /* highlighted text: the hero peach */
   --on-gold: oklch(0.19 0.006 50);
-  --ink: oklch(0.24 0 0);
-  --steel: oklch(0.78 0 0);
-  --surface: oklch(0.325 0 0);
-  --glow: oklch(0.86 0.058 58 / 0.3);
-  --chart-1: oklch(0.86 0.058 58);
+  --ink: oklch(0.17 0.004 255);
+  --steel: oklch(1 0 0);
+  --surface: oklch(0.255 0.005 255);
+  --glow: oklch(0.86 0.058 58 / 0.22);
+  --chart-1: oklch(0.86 0.006 250);
   --chart-2: oklch(0.78 0 0);
-  --chart-3: oklch(0.6 0.05 50);
-  --chart-4: oklch(0.9 0.045 60);
+  --chart-3: oklch(0.6 0.006 250);
+  --chart-4: oklch(0.92 0.004 250);
   --chart-5: oklch(0.45 0 0);
-  --sidebar: oklch(0.325 0 0);
-  --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: oklch(0.86 0.058 58);
+  --sidebar: oklch(0.255 0.005 255);
+  --sidebar-foreground: oklch(1 0 0);
+  --sidebar-primary: oklch(0.86 0.006 250);
   --sidebar-primary-foreground: oklch(0.19 0.006 50);
   --sidebar-accent: oklch(0.31 0 0);
-  --sidebar-accent-foreground: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(1 0 0);
   --sidebar-border: oklch(0.95 0 0 / 11%);
-  --sidebar-ring: oklch(0.86 0.058 58);
+  --sidebar-ring: oklch(0.86 0.006 250);
 }
 
 .dark {
@@ -235,88 +237,104 @@
 .light {
   color-scheme: light;
   --background: oklch(0.93 0.003 70);
-  --foreground: oklch(0.18 0.004 60);
+  --foreground: oklch(0.14 0.004 60);
   --card: oklch(0.985 0.002 70);
-  --card-foreground: oklch(0.18 0.004 60);
+  --card-foreground: oklch(0.14 0.004 60);
   --popover: oklch(0.985 0.002 70);
-  --popover-foreground: oklch(0.18 0.004 60);
+  --popover-foreground: oklch(0.14 0.004 60);
   --primary: oklch(0.25 0.004 60);
   --primary-foreground: oklch(0.98 0.003 70);
   --secondary: oklch(0.88 0.004 70);
-  --secondary-foreground: oklch(0.18 0.004 60);
+  --secondary-foreground: oklch(0.14 0.004 60);
   --muted: oklch(0.88 0.004 70);
-  --muted-foreground: oklch(0.44 0.01 60);
+  --muted-foreground: oklch(0.36 0.008 60);
   --accent: oklch(0.88 0.004 70);
-  --accent-foreground: oklch(0.18 0.004 60);
+  --accent-foreground: oklch(0.14 0.004 60);
   --border: oklch(0.2 0.005 60 / 13%);
   --input: oklch(0.2 0.005 60 / 20%);
   --ring: oklch(0.5 0.08 50);
   --gold: oklch(0.25 0.004 60);
   --gold-soft: oklch(0.33 0.004 60);
-  --gold-ink: oklch(0.5 0.08 50);
+  --gold-ink: oklch(0.47 0.1 48);
   --on-gold: oklch(0.98 0.003 70);
   --ink: oklch(0.885 0.004 70);
-  --steel: oklch(0.44 0.01 60);
+  --steel: oklch(0.36 0.008 60);
   --surface: oklch(0.985 0.002 70);
   --glow: oklch(0.6 0.07 55 / 0.2);
 }
 /* Forces the dark palette on one element (the header over the always-dark hero). */
 .stage-dark {
   color-scheme: dark;
-  --foreground: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.78 0 0);
-  --gold: oklch(0.86 0.058 58);
-  --gold-soft: oklch(0.9 0.045 60);
-  --gold-ink: oklch(0.86 0.058 58);
+  --foreground: oklch(1 0 0);
+  --muted-foreground: oklch(1 0 0);
+  --gold: oklch(0.86 0.006 250);
+  --gold-soft: oklch(0.92 0.004 250);
+  --gold-ink: oklch(1 0 0);
   --on-gold: oklch(0.19 0.006 50);
 }
 /*
  * Stage colours for watch panels and hero circles.
- * Dark: layered graphite with a metallic sheen; peach appears only as glow and a fine rim.
- * Light: the original peach / grey / charcoal stage.
+ * Dark: graphite and silver only, no peach anywhere.
+ * Light: peach in the hero and the offer strip; grey and charcoal elsewhere.
  */
 :root {
-  --stage-peach: oklch(0.39 0.02 58);
+  --stage-peach: oklch(0.39 0.004 250);
   --stage-peach-disc: radial-gradient(
     closest-side,
-    oklch(0.86 0.058 58 / 0.3),
-    oklch(0.7 0.06 55 / 0.12) 62%,
+    oklch(0.86 0.006 250 / 0.22),
+    oklch(0.7 0.006 250 / 0.1) 62%,
     transparent
   );
   --stage-grey: oklch(0.42 0 0);
+  /* Dark theme: each watch sits in a display case lit from above, on a warm pool of light. */
+  --stage-grey-bg: linear-gradient(180deg, oklch(0.36 0.006 255), oklch(0.265 0.005 255));
   --stage-grey-disc: radial-gradient(
     closest-side,
-    oklch(0.56 0 0),
-    oklch(0.47 0 0) 60%,
+    oklch(0.6 0.026 62 / 0.9),
+    oklch(0.47 0.016 62 / 0.45) 58%,
     transparent
   );
   --stage-charcoal: oklch(0.32 0 0);
+  --stage-charcoal-bg: linear-gradient(180deg, oklch(0.275 0.005 255), oklch(0.2 0.004 255));
   --stage-charcoal-disc: radial-gradient(
     closest-side,
-    oklch(0.42 0 0),
-    oklch(0.36 0 0) 62%,
+    oklch(0.46 0.024 62 / 0.85),
+    oklch(0.35 0.014 62 / 0.4) 58%,
     transparent
   );
+  --stage-peach-bg: var(--stage-grey-bg);
   --on-stage: oklch(0.97 0 0);
   /* Fine peach rim that marks the warm panels apart from grey and charcoal in the dark theme. */
-  --stage-peach-rim: inset 0 0 0 1px oklch(0.86 0.058 58 / 0.28);
-  --stage-rim: inset 0 0 0 1px oklch(1 0 0 / 0.07);
+  --stage-peach-rim: inset 0 0 0 1px oklch(1 0 0 / 0.12);
+  --stage-rim: inset 0 1px 0 oklch(1 0 0 / 0.1), inset 0 0 0 1px oklch(1 0 0 / 0.06);
   /* Surfaces that stay the same in both themes: the always-dark hero and its header, the
      offer strip, badges on photos, and the white chips that sit on watch photos. */
-  --hero-field: oklch(0.27 0 0);
-  --header-bar: oklch(0.25 0 0 / 0.9);
+  --hero-field: oklch(0.2 0.004 255);
+  /* The hero peach as text, dark theme only: the watch name and the brand line. (In the light
+     theme the name crosses the peach circles, so it stays white there.) */
+  --hero-peach: oklch(0.86 0.058 58);
+  --header-bar: oklch(0.17 0.004 255 / 0.84);
+  /* Header over the hero in the light theme (trying the client's two greys). */
+  --header-bar-light: #c7c7c7;
   --badge: oklch(0.17 0 0);
-  --announce: oklch(0.86 0.058 58);
-  --on-announce: oklch(0.2 0.01 50);
+  /* Offer strip: in the dark theme a night-black band with its words in warm peach light. */
+  --announce: oklch(0.15 0.004 255);
+  --on-announce: oklch(0.86 0.058 58);
   --chip: oklch(0.98 0 0);
   --on-chip: oklch(0.2 0 0);
-  --hero-left-bg: linear-gradient(135deg, oklch(0.47 0.014 58), oklch(0.35 0.008 60) 70%);
-  --hero-left-ring:
-    inset 0 0 0 1.5px oklch(0.86 0.058 58 / 0.65), 0 0 90px oklch(0.86 0.058 58 / 0.18);
-  --hero-right-bg: linear-gradient(225deg, oklch(0.45 0 0), oklch(0.33 0 0) 70%);
-  --hero-right-ring: inset 0 0 0 1px oklch(1 0 0 / 0.18);
+  /* Hero side circles, dark theme: a matching pair in brushed silver fading to graphite. */
+  --hero-left-bg: linear-gradient(135deg, oklch(0.6 0.005 250), oklch(0.37 0.003 250) 72%);
+  --hero-left-ring: inset 0 0 0 1px oklch(1 0 0 / 0.22);
+  --hero-right-bg: linear-gradient(225deg, oklch(0.6 0.005 250), oklch(0.37 0.003 250) 72%);
+  --hero-right-ring: inset 0 0 0 1px oklch(1 0 0 / 0.22);
 }
 .light {
+  --hero-field: oklch(0.27 0 0);
+  --announce: oklch(0.86 0.058 58);
+  --on-announce: oklch(0.2 0.01 50);
+  --stage-grey-bg: var(--stage-grey);
+  --stage-charcoal-bg: var(--stage-charcoal);
+  --stage-peach-bg: var(--stage-peach);
   --stage-peach: oklch(0.86 0.058 58);
   --stage-peach-disc: oklch(0.895 0.045 60);
   --stage-grey: oklch(0.83 0 0);
@@ -326,9 +344,10 @@
   --on-stage: oklch(0.17 0 0);
   --stage-peach-rim: none;
   --stage-rim: none;
+  /* Light theme: both hero circles in the same peach. */
   --hero-left-bg: oklch(0.86 0.058 58);
   --hero-left-ring: none;
-  --hero-right-bg: oklch(0.33 0 0);
+  --hero-right-bg: oklch(0.86 0.058 58);
   --hero-right-ring: none;
 }
 .stage-circle-warm {
@@ -338,6 +357,15 @@
 .stage-circle-cool {
   background: var(--hero-right-bg);
   box-shadow: var(--hero-right-ring);
+}
+/* Large circles below the hero: silver, never peach (peach belongs to the hero alone). */
+.stage-circle-silver {
+  background: linear-gradient(135deg, oklch(0.6 0.005 250), oklch(0.37 0.003 250) 72%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.22);
+}
+.light .stage-circle-silver {
+  background: linear-gradient(135deg, oklch(0.9 0.004 250), oklch(0.8 0.005 250) 75%);
+  box-shadow: none;
 }
 @layer base {
   * {
@@ -353,7 +381,7 @@
 /* ---------- AG HORIX ---------- */
 html {
   scroll-behavior: smooth;
-  scrollbar-color: oklch(0.86 0.058 58 / 30%) transparent;
+  scrollbar-color: oklch(0.6 0 0 / 35%) transparent;
   scrollbar-width: thin;
 }
 html.light {
@@ -362,7 +390,19 @@ html.light {
 
 body {
   font-family: var(--font-sans);
-
+  font-weight: 400;
+}
+/*
+ * Dark theme: white on graphite looks thinner and dimmer than the same weight in dark ink on a
+ * light page, so text is set a touch heavier here to read bright and solid.
+ */
+html:not(.light) body {
+  font-weight: 450;
+}
+html:not(.light) .font-display {
+  font-weight: 500;
+}
+body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   caret-color: var(--gold);
@@ -377,7 +417,7 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: oklch(0.86 0.058 58 / 30%);
+  background: oklch(0.6 0 0 / 35%);
   border: 3px solid transparent;
   background-clip: padding-box;
   border-radius: 999px;
@@ -389,6 +429,39 @@ body {
 ::selection {
   background: var(--gold);
   color: var(--on-gold);
+}
+html:not(.light) ::selection {
+  background: oklch(0.86 0.058 58);
+  color: oklch(0.19 0.006 50);
+}
+html:not(.light) body {
+  caret-color: oklch(0.86 0.058 58);
+}
+html:not(.light) :focus-visible {
+  outline-color: oklch(0.86 0.058 58);
+}
+
+/*
+ * Dark theme ambience: a watch showroom at night. Faint pools of warm light fall across the
+ * steel-black page (fixed, so the room stays put as the collection scrolls past), and silver
+ * controls read as brushed metal. The light theme is untouched.
+ */
+html:not(.light) .page-ambient {
+  background-image:
+    radial-gradient(60vw 48vh at 10% 6%, oklch(0.86 0.058 58 / 0.075), transparent 70%),
+    radial-gradient(52vw 52vh at 92% 48%, oklch(0.82 0.02 250 / 0.06), transparent 70%),
+    radial-gradient(70vw 46vh at 28% 102%, oklch(0.86 0.058 58 / 0.055), transparent 70%);
+  background-attachment: fixed;
+}
+html:not(.light) .bg-gold {
+  background-image: linear-gradient(180deg, oklch(0.97 0.003 250), oklch(0.8 0.007 250));
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.75),
+    inset 0 -1px 0 oklch(0 0 0 / 0.14),
+    0 10px 24px -14px oklch(0 0 0 / 0.9);
+}
+html:not(.light) .bg-gold:hover {
+  filter: brightness(1.06);
 }
 
 :focus-visible {

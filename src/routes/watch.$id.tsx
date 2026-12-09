@@ -8,7 +8,8 @@ import { ShopPanels } from "@/components/aghorix/ShopPanels";
 import { FloatingWhatsApp } from "@/components/aghorix/social";
 import { Footer } from "@/components/aghorix/Story";
 import { shop } from "@/components/aghorix/store";
-import { CURRENCY, WATCHES, type Watch } from "@/components/aghorix/watches";
+import { CURRENCY, WATCHES, applyCatalogue, type Watch } from "@/components/aghorix/watches";
+import { getShopData } from "@/lib/shop.functions";
 import { Toaster } from "@/components/ui/sonner";
 
 /**
@@ -16,9 +17,14 @@ import { Toaster } from "@/components/ui/sonner";
  * and bookmarked. The home page's pop-up links here as "Full page".
  */
 export const Route = createFileRoute("/watch/$id")({
-  loader: ({ params }) => {
-    const watch = WATCHES.find((w) => w.id === params.id);
-    if (!watch) throw notFound();
+  loader: async ({ params }) => {
+    let watch = WATCHES.find((w) => w.id === params.id);
+    // A watch added in the admin panel may not be in the catalogue yet on this request.
+    if (!watch) {
+      applyCatalogue((await getShopData()).catalogue);
+      watch = WATCHES.find((w) => w.id === params.id);
+    }
+    if (!watch || watch.hidden) throw notFound();
     return { watch };
   },
   head: ({ loaderData }) => {
@@ -34,7 +40,9 @@ export const Route = createFileRoute("/watch/$id")({
       sku: w.id,
       brand: { "@type": "Brand", name: "AG HORIX" },
       description: w.description,
-      image: `/cutouts/${w.image.slice(1).replace(/\.jpg$/, ".webp")}`,
+      image: w.image.endsWith(".jpg")
+        ? `/cutouts/${w.image.slice(1).replace(/\.jpg$/, ".webp")}`
+        : w.image,
       category: `${w.gender}'s ${w.family} watch`,
       offers: {
         "@type": "Offer",
@@ -72,7 +80,7 @@ function WatchPage() {
   }, [watch.id]);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
+    <div className="page-ambient min-h-screen overflow-x-clip bg-background text-foreground">
       <Header
         scrolled
         home={false}
