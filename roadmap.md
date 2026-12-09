@@ -1,3 +1,0 @@
-- [x] Build the AGHORIX scrolling watch-collection storefront with browse-only enquiry actions.
-- [ ] Refresh the supplied product photos and use them throughout the site.
-- [ ] Verify desktop/mobile presentation, scrolling and enquiry interactions.

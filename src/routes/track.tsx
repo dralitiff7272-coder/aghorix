@@ -10,19 +10,18 @@ import { Footer } from "@/components/aghorix/Story";
 import { shop } from "@/components/aghorix/store";
 import { WHATSAPP_NUMBER, formatPrice } from "@/components/aghorix/watches";
 import { Toaster } from "@/components/ui/sonner";
+import { pageSeo } from "@/lib/seo";
 import { requestClaim, submitReview, trackOrder } from "@/lib/shop.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/track")({
-  head: () => ({
-    meta: [
-      { title: "Track your order | AG HORIX" },
-      {
-        name: "description",
-        content: "See where your AG HORIX order is with your order number and phone number.",
-      },
-    ],
-  }),
+  head: () =>
+    pageSeo({
+      title: "Track your order | AG HORIX",
+      description:
+        "Track your AG HORIX watch order with your order number and phone number. See when it's confirmed, dispatched and delivered.",
+      path: "/track",
+    }),
   // ?code= comes from the order emails, so only the phone number is left to type.
   validateSearch: (s: Record<string, unknown>): { code?: string } =>
     typeof s["code"] === "string" ? { code: s["code"].slice(0, 20) } : {},

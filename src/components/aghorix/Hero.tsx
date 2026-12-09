@@ -233,12 +233,15 @@ export function Hero({ onView }: { onView: (w: Watch, from?: Element | null) => 
 
       {/* Brand line, bottom left on wide screens */}
       <h1 className="absolute bottom-[calc(7%+4.5rem)] left-[6%] z-40 hidden max-w-[15rem] font-display text-2xl leading-tight text-hero-peach light:text-[var(--on-stage)] xl:block">
+        <span className="sr-only">AG HORIX: watches for men and women in Pakistan. </span>
         Wear the hour.
         <br />
         Hear the moment.
         <span className="sr-only"> AG HORIX watches, Lahore.</span>
       </h1>
-      <h1 className="sr-only xl:hidden">AG HORIX — Wear the hour. Hear the moment.</h1>
+      <h1 className="sr-only xl:hidden">
+        AG HORIX: watches for men and women in Pakistan. Wear the hour. Hear the moment.
+      </h1>
 
       {/* Pause and counter, bottom left from tablets up (on phones the pause sits by the title) */}
       <div className="absolute bottom-[7%] left-6 z-40 hidden items-center gap-3 text-[var(--on-stage)] sm:flex md:left-[6%]">

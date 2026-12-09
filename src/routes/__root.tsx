@@ -79,27 +79,21 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
+    // Each content route sets its own title, description, canonical and share tags with
+    // pageSeo() from src/lib/seo.ts. Never add og:image here: every page without its own
+    // would inherit it.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AG HORIX — Wear the hour. Hear the moment." },
+      { title: "AG HORIX | Watches in Pakistan" },
       {
         name: "description",
         content:
-          "AG HORIX watches, Lahore. Precision on your wrist, style in every detail: automatic skeletons, classic dress watches and jewellery pieces.",
+          "AG HORIX: men's and women's watches with Cash on Delivery and free delivery across Pakistan.",
       },
       { name: "author", content: "AG HORIX" },
       { name: "theme-color", content: "#e9e7e4" },
-      { property: "og:title", content: "AG HORIX — Wear the hour. Hear the moment." },
-      {
-        property: "og:description",
-        content: "Precision on your wrist, style in every detail.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "format-detection", content: "telephone=no" },
     ],
     links: [
       // The two faces the first screen needs, fetched in parallel with the CSS.
@@ -136,7 +130,7 @@ const THEME_SCRIPT = `try{var d=document.documentElement,p=new URLSearchParams(l
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="bg-background" suppressHydrationWarning>
+    <html lang="en-PK" className="bg-background" suppressHydrationWarning>
       <head>
         {/* Applies the saved theme before first paint, so light mode never flashes dark. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

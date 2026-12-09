@@ -1,14 +1,8 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+# AG HORIX: https://aghorixpk.com
+# Everything is open to search engines except the admin panel.
 
 User-agent: *
 Allow: /
+Disallow: /admin
+
+Sitemap: https://aghorixpk.com/sitemap.xml

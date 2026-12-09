@@ -133,4 +133,4 @@ You need a free Cloudflare account. Run these commands from the project folder.
 
 ## Hosting note
 
-A Vercel deployment has no D1 database. It still takes orders on WhatsApp, but it doesn't save them, and `/admin` stays closed. Vercel's free Hobby plan is also for non-commercial use only. For both reasons, the shop should move to Cloudflare Workers.
+The shop runs only on Cloudflare Workers, at https://aghorixpk.com. It needs D1 for orders and the admin, so it is not deployed anywhere else.

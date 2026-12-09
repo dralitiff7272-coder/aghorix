@@ -44,15 +44,41 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/** The one address search engines should list. www and the workers.dev backup point here. */
+const CANONICAL_HOST = "aghorixpk.com";
+
+/** Security headers on every page and file. */
+function secure(response: Response, host: string): Response {
+  const res = new Response(response.body, response);
+  const h = res.headers;
+  h.set("X-Content-Type-Options", "nosniff");
+  h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  // No other site may show this one in a frame (stops click-jacking on checkout and admin).
+  h.set("X-Frame-Options", "SAMEORIGIN");
+  h.set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+  h.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  if (host === CANONICAL_HOST)
+    h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  // The backup address stays usable, but only the real domain is indexed.
+  else h.set("X-Robots-Tag", "noindex");
+  return res;
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const url = new URL(request.url);
+    if (url.hostname === `www.${CANONICAL_HOST}`) {
+      url.hostname = CANONICAL_HOST;
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return secure(await normalizeCatastrophicSsrResponse(response), url.hostname);
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

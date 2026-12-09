@@ -14,21 +14,53 @@ import { Finale, Footer, Story } from "@/components/aghorix/Story";
 import { FloatingWhatsApp } from "@/components/aghorix/social";
 import { useScrollReveal, useScrolledPast } from "@/components/aghorix/hooks";
 import { openWatch } from "@/components/aghorix/transitions";
-import { WATCHES, type CollectionFilter, type Watch } from "@/components/aghorix/watches";
+import { FAQ } from "@/components/aghorix/shop-content";
+import {
+  WATCHES,
+  visibleWatches,
+  type CollectionFilter,
+  type Watch,
+} from "@/components/aghorix/watches";
+import { NOT_PROMOTED, abs, jsonLd, pageSeo, storeLd, websiteLd } from "@/lib/seo";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "AG HORIX — Wear the hour. Hear the moment." },
-      {
-        name: "description",
-        content:
-          "AG HORIX watches from Lahore. Precision on your wrist, style in every detail: automatic skeletons, classic dress watches and jewellery pieces.",
-      },
-    ],
-  }),
+  head: () => {
+    const seo = pageSeo({
+      title: "AG HORIX | Watches in Pakistan for Men & Women, Cash on Delivery",
+      description:
+        "Shop stylish watches for men and women online at AG HORIX: automatic skeleton, classic and jewellery watches from Rs 3,000. Cash on Delivery and free delivery across Pakistan.",
+      path: "/",
+      imageAlt: "AG HORIX watches: Wear the hour. Hear the moment.",
+    });
+    const listed = visibleWatches().filter((w) => !NOT_PROMOTED.has(w.id));
+    return {
+      ...seo,
+      scripts: [
+        jsonLd(storeLd()),
+        jsonLd(websiteLd()),
+        jsonLd({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: FAQ.map((f) => ({
+            "@type": "Question",
+            name: f.q,
+            acceptedAnswer: { "@type": "Answer", text: f.a },
+          })),
+        }),
+        jsonLd({
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: "AG HORIX watches",
+          itemListElement: listed.map((w, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: abs(`/watch/${w.id}`),
+            name: w.name,
+          })),
+        }),
+      ],
+    };
+  },
   component: Index,
 });
 

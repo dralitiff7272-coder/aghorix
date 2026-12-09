@@ -114,7 +114,8 @@ export function Collection({ family, onFamily }: Props) {
               The collection
             </h2>
             <p data-reveal className="mt-5 max-w-md text-muted-foreground">
-              Every piece, with its price. Tap a watch for details, sizes and delivery.
+              Watches for men and women, every one with its price in Pakistan. Tap a watch for
+              details, sizes and delivery.
             </p>
           </div>
 

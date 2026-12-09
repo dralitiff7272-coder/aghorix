@@ -9,7 +9,11 @@ import { FloatingWhatsApp } from "@/components/aghorix/social";
 import { Footer } from "@/components/aghorix/Story";
 import { shop } from "@/components/aghorix/store";
 import { CURRENCY, WATCHES, applyCatalogue, type Watch } from "@/components/aghorix/watches";
+import { REVIEWS, deliveryFor } from "@/components/aghorix/shop-content";
+import { NOT_PROMOTED, abs, jsonLd, pageSeo, watchImage, watchPhoto } from "@/lib/seo";
 import { getShopData } from "@/lib/shop.functions";
+
+const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`);
 import { Toaster } from "@/components/ui/sonner";
 
 /**
@@ -30,37 +34,124 @@ export const Route = createFileRoute("/watch/$id")({
   head: ({ loaderData }) => {
     const w = loaderData?.watch;
     if (!w) return {};
-    const title = `${w.name}: ${w.family} watch for ${w.gender.toLowerCase()} | AG HORIX`;
-    const description = `${w.tagline} ${w.description} Cash on Delivery and free delivery across Pakistan.`;
-    // Structured product data for search results. Availability is left out until stock is tracked.
-    const ld = {
+    // Worded the way people search: "<name> men's automatic watch price in Pakistan".
+    const kind = `${w.gender}'s ${w.family} Watch`;
+    const fee = deliveryFor(w.price);
+    const title = `${w.name}: ${kind} Price in Pakistan | AG HORIX`;
+    const description = clip(
+      `Buy the ${w.name}, a ${kind.toLowerCase()}, online for Rs ${w.price.toLocaleString("en-IN")}. ${w.tagline} Cash on Delivery${fee ? "" : " and free delivery"} across Pakistan, 7-day exchange.`,
+      160,
+    );
+    const url = abs(`/watch/${w.id}`);
+    const promoted = !NOT_PROMOTED.has(w.id);
+    const reviews = REVIEWS.filter((r) => r.watch === w.id);
+    const rated = reviews.filter((r) => r.rating);
+    // Structured product data for search results: price, stock, delivery and returns.
+    const product = {
       "@context": "https://schema.org",
       "@type": "Product",
       name: w.name,
       sku: w.id,
-      brand: { "@type": "Brand", name: "AG HORIX" },
       description: w.description,
-      image: w.image.endsWith(".jpg")
-        ? `/cutouts/${w.image.slice(1).replace(/\.jpg$/, ".webp")}`
-        : w.image,
-      category: `${w.gender}'s ${w.family} watch`,
+      image: [abs(watchPhoto(w)), ...(w.gallery?.slice(1).map(abs) ?? [])],
+      category: `${w.gender}'s ${w.family} watches`,
+      audience: {
+        "@type": "PeopleAudience",
+        suggestedGender: w.gender === "Men" ? "male" : "female",
+      },
+      additionalProperty: w.specs.map((s) => ({
+        "@type": "PropertyValue",
+        name: s.label,
+        value: s.value,
+      })),
       offers: {
         "@type": "Offer",
+        url,
         price: w.price,
         priceCurrency: CURRENCY,
+        priceValidUntil: `${new Date().getFullYear() + 1}-12-31`,
         itemCondition: "https://schema.org/NewCondition",
-        url: `/watch/${w.id}`,
+        availability: w.soldOut ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+        seller: { "@id": `${abs("/")}#store` },
+        acceptedPaymentMethod: "http://purl.org/goodrelations/v1#COD",
+        shippingDetails: {
+          "@type": "OfferShippingDetails",
+          shippingRate: { "@type": "MonetaryAmount", value: fee, currency: CURRENCY },
+          shippingDestination: { "@type": "DefinedRegion", addressCountry: "PK" },
+          deliveryTime: {
+            "@type": "ShippingDeliveryTime",
+            handlingTime: {
+              "@type": "QuantitativeValue",
+              minValue: 0,
+              maxValue: 1,
+              unitCode: "DAY",
+            },
+            transitTime: {
+              "@type": "QuantitativeValue",
+              minValue: 2,
+              maxValue: 4,
+              unitCode: "DAY",
+            },
+          },
+        },
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "PK",
+          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+          merchantReturnDays: 7,
+          returnMethod: "https://schema.org/ReturnByMail",
+          returnFees: "https://schema.org/FreeReturn",
+        },
       },
+      ...(rated.length
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: (rated.reduce((s, r) => s + (r.rating ?? 0), 0) / rated.length).toFixed(
+                1,
+              ),
+              reviewCount: rated.length,
+            },
+            review: rated.slice(0, 5).map((r) => ({
+              "@type": "Review",
+              author: { "@type": "Person", name: r.name },
+              reviewBody: r.text,
+              reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5 },
+            })),
+          }
+        : {}),
     };
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: `${w.name} | AG HORIX` },
-        { property: "og:description", content: w.tagline },
-        { property: "og:type", content: "product" },
+    const crumbs = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "AG HORIX", item: abs("/") },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: `${w.gender}'s watches`,
+          item: abs("/#collection"),
+        },
+        { "@type": "ListItem", position: 3, name: w.name, item: url },
       ],
-      scripts: [{ type: "application/ld+json", children: JSON.stringify(ld) }],
+    };
+    const seo = pageSeo({
+      title,
+      description,
+      path: `/watch/${w.id}`,
+      image: watchImage(w),
+      imageAlt: `${w.name} by AG HORIX`,
+      type: "product",
+      noindex: !promoted,
+    });
+    return {
+      ...seo,
+      meta: [
+        ...seo.meta,
+        { property: "product:price:amount", content: String(w.price) },
+        { property: "product:price:currency", content: CURRENCY },
+      ],
+      scripts: promoted ? [jsonLd(product), jsonLd(crumbs)] : [],
     };
   },
   component: WatchPage,

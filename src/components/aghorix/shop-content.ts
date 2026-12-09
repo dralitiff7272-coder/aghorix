@@ -82,7 +82,7 @@ export const FAQ = [
   },
   {
     q: "How do I place an order?",
-    a: "Add watches to your cart and check out with your name, phone number and address. Your order is sent to us on WhatsApp, and we confirm it with you before dispatch.",
+    a: "Add watches to your cart and check out with your name, phone number, email and address, then press Place order. You get a confirmation email with your order number, and we call or WhatsApp you to confirm before dispatch. You can also place your order on WhatsApp if you prefer.",
   },
   {
     q: "Can I exchange my watch?",
@@ -100,6 +100,14 @@ export const FAQ = [
     q: "Will the strap fit my wrist?",
     a: "Bracelets can be shortened and straps have several holes. See the size guide on any watch to find your fit, or message us your wrist size.",
   },
+  {
+    q: "What do AG HORIX watches cost in Pakistan?",
+    a: "Our men's and women's watches cost Rs 3,000 to Rs 4,000. Every price is shown on the watch, and you pay in cash when it arrives.",
+  },
+  {
+    q: "Which cities do you deliver to?",
+    a: "Every city in Pakistan, including Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar and Quetta. Delivery is free and you can track your order on our website.",
+  },
 ];
 
 export const POLICIES: Record<PolicyKey, { title: string; body: string[] }> = {
@@ -107,9 +115,9 @@ export const POLICIES: Record<PolicyKey, { title: string; body: string[] }> = {
     title: "Shipping & Delivery",
     body: [
       "Delivery is free to every city in Pakistan.",
-      "Orders are confirmed on WhatsApp and dispatched within 24 hours of confirmation.",
+      "We confirm every order with you by phone or WhatsApp, and dispatch it within 24 hours of confirmation.",
       "Most orders arrive in 2–4 working days. Remote areas can take a little longer.",
-      "You will receive the courier tracking number on WhatsApp once your order ships.",
+      "You will receive the courier tracking number by email once your order ships, and you can track it any time on our website.",
     ],
   },
   exchange: {
@@ -132,7 +140,7 @@ export const POLICIES: Record<PolicyKey, { title: string; body: string[] }> = {
   privacy: {
     title: "Privacy Policy",
     body: [
-      "When you order, we keep your name, phone number, address and order details on our order system. We use them only to confirm and deliver your order and to handle exchanges and warranty claims.",
+      "When you order, we keep your name, phone number, email address, delivery address and order details on our order system. We use them only to confirm and deliver your order, email you order updates, and handle exchanges and warranty claims. We do not send marketing emails.",
       "We never sell or share your details with anyone except the courier delivering your order.",
       "Your cart and wishlist are stored in your own browser, not on our servers.",
     ],
@@ -140,7 +148,7 @@ export const POLICIES: Record<PolicyKey, { title: string; body: string[] }> = {
   terms: {
     title: "Terms & Conditions",
     body: [
-      "Prices and availability can change without notice. Your price is confirmed with you on WhatsApp before dispatch.",
+      "Prices and availability can change without notice. Your order and price are confirmed with you by phone or WhatsApp before dispatch.",
       "An order is accepted once we confirm it with you.",
       "Product photos are as accurate as possible; small differences in colour can occur between screens.",
     ],

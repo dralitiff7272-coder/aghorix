@@ -197,7 +197,19 @@ export function CartSheet() {
   const [turnstileToken, setTurnstileToken] = useState<string | undefined>();
   const formRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => setD(loadDetails()), []);
+  useEffect(() => {
+    setD(loadDetails());
+    // Back from "Refresh page" after a failed order: straight back to checkout.
+    try {
+      if (sessionStorage.getItem("agx-open-cart")) {
+        sessionStorage.removeItem("agx-open-cart");
+        setStep("checkout");
+        shop.open("cart");
+      }
+    } catch {
+      // Private mode: nothing to restore.
+    }
+  }, []);
   useEffect(() => {
     try {
       localStorage.setItem(DETAILS_KEY, JSON.stringify({ ...d, notes: "" }));
@@ -326,7 +338,7 @@ export function CartSheet() {
       if (via === "site") {
         // Nothing was placed: keep the cart and let them try again, or use WhatsApp.
         setOrderError(
-          "We couldn't place your order just now. Check your internet and press Place order again, or place it on WhatsApp below.",
+          "We couldn't place your order just now. The site may have been updated while this page was open: refresh the page and press Place order again. Your cart and details are kept.",
         );
         setBusy(false);
         return;
@@ -845,6 +857,23 @@ export function CartSheet() {
                   className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-foreground"
                 >
                   {orderError}
+                  {orderError.startsWith("We couldn't place your order just now") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        // Reopen the cart after the reload so the customer lands back at checkout.
+                        try {
+                          sessionStorage.setItem("agx-open-cart", "1");
+                        } catch {
+                          // Private mode: they open the cart themselves.
+                        }
+                        location.reload();
+                      }}
+                      className="mt-3 flex h-10 w-full items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background"
+                    >
+                      Refresh page
+                    </button>
+                  )}
                 </p>
               )}
               <button
