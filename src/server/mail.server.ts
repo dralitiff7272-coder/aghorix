@@ -1,12 +1,11 @@
-// Email goes out from the shop's own domain, orders@aghorixpk.com, through Cloudflare Email
-// Service (the EMAIL binding; SPF, DKIM and DMARC are set on aghorixpk.com), so it lands in the
-// inbox instead of spam. Replies go to the shop's Gmail. If Cloudflare refuses a message (for
-// example a recipient the plan does not allow yet), it is sent from Gmail over SMTP instead,
-// using a Google app password. Without either, nothing is sent.
-
+// Email goes out from the shop's own domain, orders@aghorixpk.com, through Resend (free plan;
+// RESEND_API_KEY secret, aghorixpk.com verified at resend.com/domains), so it is signed by the
+// domain and lands in the inbox. Replies go to the shop's Gmail. If Resend refuses a message
+// (for example before the domain is verified), it is sent from Gmail over SMTP instead, using a
+// Google app password. Without either, nothing is sent.
 import { getEnv } from "./env.server";
 
-/** The address customers see; aghorixpk.com is onboarded in Cloudflare Email Service. */
+/** The address customers see. */
 const SHOP_FROM = "orders@aghorixpk.com";
 
 /** Sends an email (plain text, plus an HTML version when given); `to` defaults to the order alert address. */
@@ -29,22 +28,31 @@ export async function sendMail(
   }
   const recipient = to || env.ORDER_ALERT_TO || env.GMAIL_USER || "";
   if (!recipient) return;
-  if (env.EMAIL) {
+  if (env.RESEND_API_KEY) {
     try {
-      await env.EMAIL.send({
-        from: { email: SHOP_FROM, name: "AG HORIX" },
-        to: recipient,
-        subject,
-        text,
-        ...(html ? { html } : {}),
-        ...(env.GMAIL_USER ? { replyTo: env.GMAIL_USER } : {}),
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: `AG HORIX <${SHOP_FROM}>`,
+          to: [recipient],
+          subject,
+          text,
+          ...(html ? { html } : {}),
+          ...(env.GMAIL_USER ? { reply_to: env.GMAIL_USER } : {}),
+        }),
+        signal: AbortSignal.timeout(8000),
       });
-      return;
-    } catch (err) {
+      if (res.ok) return;
       console.warn(
-        "[mail] Cloudflare Email refused, trying Gmail:",
-        (err as Error)?.message ?? err,
+        `[mail] Resend refused (${res.status}), trying Gmail:`,
+        (await res.text()).slice(0, 200),
       );
+    } catch (err) {
+      console.warn("[mail] Resend unreachable, trying Gmail:", (err as Error)?.message ?? err);
     }
   }
   if (!env.GMAIL_USER || !env.GMAIL_APP_PASSWORD) return;
