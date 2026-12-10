@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { applyCatalogue, visibleWatches } from "@/components/aghorix/watches";
-import { NOT_PROMOTED, abs, watchPhoto } from "@/lib/seo";
+import { isPromoted, abs, watchPhoto } from "@/lib/seo";
 
 const esc = (s: string) =>
   s.replace(
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/sitemap.xml")({
       )
       .join("")}
   </url>`;
-        const watches = visibleWatches().filter((w) => !NOT_PROMOTED.has(w.id));
+        const watches = visibleWatches().filter(isPromoted);
         const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${[

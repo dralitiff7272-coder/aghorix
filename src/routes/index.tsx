@@ -21,7 +21,7 @@ import {
   type CollectionFilter,
   type Watch,
 } from "@/components/aghorix/watches";
-import { NOT_PROMOTED, abs, jsonLd, pageSeo, storeLd, websiteLd } from "@/lib/seo";
+import { isPromoted, abs, jsonLd, pageSeo, storeLd, websiteLd } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   head: () => {
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
       path: "/",
       imageAlt: "AG HORIX watches: Wear the hour. Hear the moment.",
     });
-    const listed = visibleWatches().filter((w) => !NOT_PROMOTED.has(w.id));
+    const listed = visibleWatches().filter(isPromoted);
     return {
       ...seo,
       scripts: [

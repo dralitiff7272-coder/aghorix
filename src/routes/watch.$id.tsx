@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 
+import { WatchReviews } from "@/components/aghorix/Assurance";
 import { MiniCard, WatchDetails, relatedTo } from "@/components/aghorix/Collection";
 import { EnquiryDialog } from "@/components/aghorix/EnquiryDialog";
 import { Header } from "@/components/aghorix/Header";
@@ -10,7 +11,7 @@ import { Footer } from "@/components/aghorix/Story";
 import { shop } from "@/components/aghorix/store";
 import { CURRENCY, WATCHES, applyCatalogue, type Watch } from "@/components/aghorix/watches";
 import { REVIEWS, deliveryFor } from "@/components/aghorix/shop-content";
-import { NOT_PROMOTED, abs, jsonLd, pageSeo, watchImage, watchPhoto } from "@/lib/seo";
+import { isPromoted, abs, jsonLd, pageSeo, watchImage, watchPhoto } from "@/lib/seo";
 import { getShopData } from "@/lib/shop.functions";
 
 const clip = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`);
@@ -43,7 +44,7 @@ export const Route = createFileRoute("/watch/$id")({
       160,
     );
     const url = abs(`/watch/${w.id}`);
-    const promoted = !NOT_PROMOTED.has(w.id);
+    const promoted = isPromoted(w);
     const reviews = REVIEWS.filter((r) => r.watch === w.id);
     const rated = reviews.filter((r) => r.rating);
     // Structured product data for search results: price, stock, delivery and returns.
@@ -210,6 +211,8 @@ function WatchPage() {
             onEnquire={(w) => setEnquiry({ open: true, watch: w })}
           />
         </article>
+
+        <WatchReviews watch={watch} />
 
         {related.length > 0 && (
           <section aria-labelledby="related" className="mt-20">

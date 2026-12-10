@@ -12,30 +12,83 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Intro } from "../components/aghorix/Intro";
+import { Logo } from "../components/aghorix/brand";
+import { whatsappUrl } from "../components/aghorix/watches";
 import { applyReviews, applySiteContent } from "../components/aghorix/shop-content";
 import { applyCatalogue } from "../components/aghorix/watches";
 import { getShopData } from "../lib/shop.functions";
 import { reportRuntimeError } from "../lib/error-reporting";
 
-function NotFoundComponent() {
+/** The frame for the 404 and error pages: the logo, a serif headline and the ways back. */
+function StatusPage({
+  eyebrow,
+  title,
+  text,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  text: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+    <main className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-background px-6 py-16 text-foreground">
+      <div
+        aria-hidden="true"
+        className="stage-circle-silver absolute left-1/2 top-1/2 aspect-square w-[min(120vw,760px)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40"
+      />
+      <div className="relative max-w-lg text-center">
+        <a href="/" aria-label="AG HORIX home" className="inline-block">
+          <Logo className="h-20" />
+        </a>
+        <p className="mt-10 font-mono text-xs uppercase tracking-[0.3em] text-gold-ink">
+          {eyebrow}
         </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        <h1 className="mt-3 font-display text-[clamp(2.4rem,7vw,3.75rem)] leading-[1.05]">
+          {title}
+        </h1>
+        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
+          {text}
+        </p>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">{children}</div>
+        <p className="mt-8 text-xs text-muted-foreground">
+          Need help?{" "}
+          <a
+            href={whatsappUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-foreground/30 underline-offset-4 hover:text-foreground"
           >
-            Go home
-          </Link>
-        </div>
+            Message us on WhatsApp
+          </a>
+        </p>
       </div>
-    </div>
+    </main>
+  );
+}
+
+const pillPrimary =
+  "inline-flex h-12 items-center justify-center rounded-full bg-gold px-7 text-sm font-medium text-on-gold transition-colors hover:bg-gold-soft";
+const pillGhost =
+  "inline-flex h-12 items-center justify-center rounded-full border border-foreground/20 px-7 text-sm font-medium transition-colors hover:border-foreground/50";
+
+function NotFoundComponent() {
+  useEffect(() => {
+    document.title = "Page not found | AG HORIX";
+  }, []);
+  return (
+    <StatusPage
+      eyebrow="Error 404"
+      title="This page has stopped."
+      text="The link may be old or mistyped. The watches are all still here."
+    >
+      <Link to="/" className={pillPrimary}>
+        Back to the shop
+      </Link>
+      <a href="/track" className={pillGhost}>
+        Track an order
+      </a>
+    </StatusPage>
   );
 }
 
@@ -47,33 +100,25 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
+    <StatusPage
+      eyebrow="Something went wrong"
+      title="This page didn't load."
+      text="It's on our side, not yours. Try again, or go back to the shop: your cart is kept."
+    >
+      <button
+        type="button"
+        onClick={() => {
+          router.invalidate();
+          reset();
+        }}
+        className={pillPrimary}
+      >
+        Try again
+      </button>
+      <a href="/" className={pillGhost}>
+        Back to the shop
+      </a>
+    </StatusPage>
   );
 }
 

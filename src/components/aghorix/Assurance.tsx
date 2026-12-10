@@ -1,4 +1,4 @@
-import { Banknote, RefreshCw, ShieldCheck, Truck } from "lucide-react";
+import { Banknote, RefreshCw, ShieldCheck, Star, Truck } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -94,20 +94,84 @@ export function RecentlyViewed() {
   );
 }
 
-/** Words from real customers. Renders nothing until REVIEWS in shop-content.ts has entries. */
+type Review = (typeof REVIEWS)[number];
+
+/** Five stars, filled up to the rating. */
+export function Stars({ rating, className }: { rating: number; className?: string }) {
+  const r = Math.round(rating);
+  return (
+    <span
+      role="img"
+      aria-label={`Rated ${rating.toFixed(1).replace(/\.0$/, "")} out of 5`}
+      className={cn("inline-flex items-center gap-0.5", className)}
+    >
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star
+          key={i}
+          aria-hidden="true"
+          className={cn(
+            "h-4 w-4",
+            i <= r ? "fill-[#e0a03c] text-[#e0a03c]" : "fill-transparent text-foreground/25",
+          )}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Average rating and count, for reviews that carry a rating. */
+export function ratingOf(list: readonly Review[]) {
+  const rated = list.filter((r) => r.rating);
+  if (!rated.length) return null;
+  const avg = rated.reduce((s, r) => s + (r.rating ?? 0), 0) / rated.length;
+  return { avg, count: rated.length };
+}
+
+function RatingSummary({ list }: { list: readonly Review[] }) {
+  const s = ratingOf(list);
+  if (!s) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+      <Stars rating={s.avg} className="[&_svg]:h-5 [&_svg]:w-5" />
+      <span>
+        <span className="font-mono text-base text-foreground">{s.avg.toFixed(1)}</span> out of 5 ·{" "}
+        {s.count} {s.count === 1 ? "review" : "reviews"}
+      </span>
+    </p>
+  );
+}
+
+function ReviewCard({ r, showWatch = true }: { r: Review; showWatch?: boolean }) {
+  const w = showWatch ? WATCHES.find((x) => x.id === r.watch) : undefined;
+  return (
+    <li className="flex flex-col rounded-3xl border border-foreground/10 bg-card/60 p-7">
+      {!!r.rating && <Stars rating={r.rating} className="mb-4" />}
+      <blockquote className="font-display text-xl leading-snug">“{r.text}”</blockquote>
+      <p className="mt-auto pt-5 text-sm text-muted-foreground">
+        {r.name}, {r.city}
+        {w && <span className="text-foreground light:text-foreground/90"> · {w.name}</span>}
+      </p>
+    </li>
+  );
+}
+
+/** Words from real customers, approved in the admin panel. Renders nothing until there are some. */
 export function Reviews() {
   if (!REVIEWS.length) return null;
   return (
     <section aria-labelledby="reviews" className="px-6 py-24 md:px-10 md:py-28">
       <div className="mx-auto max-w-[1440px]">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2
-            id="reviews"
-            data-reveal
-            className="font-display text-[clamp(2.4rem,5vw,4rem)] leading-none"
-          >
-            Worn across Pakistan.
-          </h2>
+          <div className="space-y-4">
+            <h2
+              id="reviews"
+              data-reveal
+              className="font-display text-[clamp(2.4rem,5vw,4rem)] leading-none"
+            >
+              Worn across Pakistan.
+            </h2>
+            <RatingSummary list={REVIEWS} />
+          </div>
           <a
             href={INSTAGRAM_URL}
             target="_blank"
@@ -118,25 +182,32 @@ export function Reviews() {
           </a>
         </div>
         <ul className="mt-10 grid gap-5 md:grid-cols-3">
-          {REVIEWS.slice(0, 6).map((r, i) => {
-            const w = WATCHES.find((x) => x.id === r.watch);
-            return (
-              <li
-                key={`${i}-${r.name}`}
-                className="rounded-3xl border border-foreground/10 bg-card/60 p-7"
-              >
-                <blockquote className="font-display text-xl leading-snug">“{r.text}”</blockquote>
-                <p className="mt-5 text-sm text-muted-foreground">
-                  {r.name}, {r.city}
-                  {w && (
-                    <span className="text-foreground light:text-foreground/90"> · {w.name}</span>
-                  )}
-                </p>
-              </li>
-            );
-          })}
+          {REVIEWS.slice(0, 6).map((r, i) => (
+            <ReviewCard key={`${i}-${r.name}`} r={r} />
+          ))}
         </ul>
       </div>
+    </section>
+  );
+}
+
+/** A watch's own reviews, for its page. Renders nothing until it has some. */
+export function WatchReviews({ watch }: { watch: Watch }) {
+  const list = REVIEWS.filter((r) => r.watch === watch.id);
+  if (!list.length) return null;
+  return (
+    <section aria-labelledby="watch-reviews" className="mt-20">
+      <h2 id="watch-reviews" className="font-display text-3xl md:text-4xl">
+        What customers say
+      </h2>
+      <div className="mt-3">
+        <RatingSummary list={list} />
+      </div>
+      <ul className="mt-8 grid gap-5 md:grid-cols-3">
+        {list.slice(0, 9).map((r, i) => (
+          <ReviewCard key={`${i}-${r.name}`} r={r} showWatch={false} />
+        ))}
+      </ul>
     </section>
   );
 }

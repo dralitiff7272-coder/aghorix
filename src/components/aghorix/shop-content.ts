@@ -248,9 +248,10 @@ export type ApprovedReview = {
   text: string;
   rating?: number;
 };
-/** Shows the approved reviews from the admin panel (replacing the list in this file). */
+/** Shows the approved reviews from the admin panel. Always replaces the list, so hiding the
+ *  last review in the admin panel also takes it off the site. */
 export function applyReviews(list: readonly ApprovedReview[]) {
-  if (list.length) refill(REVIEWS, list);
+  refill(REVIEWS, list);
 }
 
 /** Wrist sizes in centimetres and the case diameters that usually suit them. */

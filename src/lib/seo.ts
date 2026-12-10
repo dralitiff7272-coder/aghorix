@@ -20,6 +20,15 @@ export const DEFAULT_IMAGE = "/og-image.jpg";
  */
 export const NOT_PROMOTED = new Set(["violetta-fluted"]);
 
+/** Famous watch brands. A listing named after one is kept out of search too, so the shop is
+ *  never presented to Google as selling another company's brand. */
+const OTHER_BRANDS =
+  /\b(rolex|hublot|patek|philippe|audemars|piguet|richard\s*mille|omega|cartier|breitling|tag\s*heuer|panerai|iwc|jaeger|vacheron|longines|tudor|tissot|rado|seiko|casio|g-?shock|citizen|fossil|armani|michael\s*kors|mk|guess|gucci|versace|chanel|dior|bvlgari|bulgari|chopard|piaget|zenith|blancpain|breguet|franck\s*muller|naviforce|curren|poedagar|skmei|kimio)\b/i;
+
+/** Whether a watch may appear in search results, the sitemap and structured data. */
+export const isPromoted = (w: { id: string; name: string }) =>
+  !NOT_PROMOTED.has(w.id) && !OTHER_BRANDS.test(`${w.id.replace(/-/g, " ")} ${w.name}`);
+
 export const abs = (path: string) => (/^https?:/.test(path) ? path : `${SITE_URL}${path}`);
 
 /** Title, description, canonical, Open Graph and Twitter tags for one page. */
@@ -107,7 +116,7 @@ export function websiteLd() {
 
 /** The share image for a watch: a 1200×630 card for catalogue watches, else its own photo. */
 export function watchImage(w: Watch) {
-  if (NOT_PROMOTED.has(w.id)) return DEFAULT_IMAGE;
+  if (!isPromoted(w)) return DEFAULT_IMAGE;
   const card = w.image.match(/^\/([\w-]+)\.jpg$/)?.[1];
   return card ? `/og/${card}.jpg` : w.image;
 }

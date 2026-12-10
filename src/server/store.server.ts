@@ -172,7 +172,7 @@ export async function shopData(): Promise<ShopData> {
     getSetting<Partial<SiteContent>>("content"),
     db
       .prepare(
-        "SELECT name, city, product_id, text, rating FROM reviews WHERE status = 'approved' ORDER BY created_at DESC LIMIT 12",
+        "SELECT name, city, product_id, text, rating FROM reviews WHERE status = 'approved' ORDER BY created_at DESC LIMIT 60",
       )
       .all<{ name: string; city: string; product_id: string; text: string; rating: number }>(),
   ]);
