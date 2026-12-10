@@ -5,7 +5,13 @@ import { cn } from "@/lib/utils";
 import { Logo, Monogram } from "./brand";
 import { useInView, useNow } from "./hooks";
 import { PaymentMark } from "./Assurance";
-import { ANNOUNCEMENTS, PAYMENT_METHOD } from "./shop-content";
+import {
+  ANNOUNCEMENTS,
+  DEFAULT_CONTENT,
+  PAYMENT_METHOD,
+  SHOWCASE,
+  showcaseWatch,
+} from "./shop-content";
 import { shop } from "./store";
 import { GmailIcon, INSTAGRAM_BG, WHATSAPP_BG, WhatsAppIcon } from "./social";
 import { TONE_MUTED, TONE_TEXT, WATCH_SHADOW, WatchStage, cutout, toneFor } from "./Stage";
@@ -266,7 +272,7 @@ export function Finale() {
           className="absolute right-[-12vw] top-1/2 hidden aspect-square h-[130%] -translate-y-1/2 stage-circle-silver rounded-full md:block"
         />
         <img
-          src={cutout("/violet-dial.jpg")}
+          src={cutout(showcaseWatch(SHOWCASE.story, DEFAULT_CONTENT.showcase.story).image)}
           alt=""
           loading="lazy"
           draggable={false}
@@ -473,6 +479,30 @@ export function Footer({ home = true }: { home?: boolean }) {
             </span>
           </p>
           <p>{TAGLINE_SECONDARY}</p>
+        </div>
+        <div className="border-t border-foreground/10">
+          <p className="mx-auto max-w-[1440px] px-6 pb-24 pt-4 text-center text-xs text-muted-foreground md:px-10 md:pb-4">
+            Website designed &amp; developed by{" "}
+            <span className="font-medium text-foreground">Ali Atif</span>
+            <span aria-hidden="true"> · </span>
+            <a
+              href="mailto:aliatifsial007@gmail.com?subject=Website%20enquiry"
+              className="underline decoration-foreground/30 underline-offset-4 transition-colors hover:text-foreground"
+            >
+              aliatifsial007@gmail.com
+            </a>
+            <span aria-hidden="true"> · </span>
+            <a
+              href="https://wa.me/923096787272?text=Hi%20Ali%2C%20I%20saw%20your%20work%20on%20AG%20HORIX"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="WhatsApp Ali Atif on 0309 6787272"
+              className="inline-flex items-center gap-1 underline decoration-foreground/30 underline-offset-4 transition-colors hover:text-foreground"
+            >
+              <WhatsAppIcon className="h-3.5 w-3.5 text-[#1fa855]" />
+              0309 6787272
+            </a>
+          </p>
         </div>
       </div>
     </footer>

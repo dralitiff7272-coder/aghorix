@@ -255,6 +255,81 @@ function ContentForm({ initial, defaults }: { initial: SiteContent; defaults: Si
           )}
         </Block>
 
+        <Block
+          title="Showcase watches"
+          note="The watches pictured outside the slideshow: the three cards under the first screen, the “Every detail” section and the “Not just what you wear” band. A hidden watch is swapped for the default."
+          onReset={() => reset("showcase")}
+        >
+          {watches.data ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(["automatic", "jewellery"] as const).map((k) => (
+                <div key={k} className="space-y-2 rounded-xl border border-foreground/10 p-3">
+                  <p className="text-sm font-medium">
+                    {k === "automatic" ? "Card 1: Automatic" : "Card 2: Jewellery"}
+                  </p>
+                  <WatchPick
+                    label="Watch"
+                    value={c.showcase[k].watch}
+                    watches={watches.data}
+                    onChange={(v) =>
+                      set("showcase", { ...c.showcase, [k]: { ...c.showcase[k], watch: v } })
+                    }
+                  />
+                  <label className="block text-xs text-muted-foreground">
+                    Big word on the card
+                    <input
+                      className={cn(input, "mt-1")}
+                      value={c.showcase[k].title}
+                      maxLength={24}
+                      onChange={(e) =>
+                        set("showcase", {
+                          ...c.showcase,
+                          [k]: { ...c.showcase[k], title: e.target.value },
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              ))}
+              <div className="space-y-2 rounded-xl border border-foreground/10 p-3 sm:col-span-2">
+                <p className="text-sm font-medium">
+                  Card 3: Every watch (three watches, middle one in front)
+                </p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {[0, 1, 2].map((i) => (
+                    <WatchPick
+                      key={i}
+                      label={["Left", "Middle", "Right"][i]!}
+                      value={c.showcase.every[i] ?? ""}
+                      watches={watches.data}
+                      onChange={(v) => {
+                        const every = [0, 1, 2].map((j) =>
+                          j === i ? v : (c.showcase.every[j] ?? ""),
+                        );
+                        set("showcase", { ...c.showcase, every: every.filter(Boolean) });
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <WatchPick
+                label="“Every detail” section"
+                value={c.showcase.details}
+                watches={watches.data}
+                onChange={(v) => set("showcase", { ...c.showcase, details: v })}
+              />
+              <WatchPick
+                label="“Not just what you wear” band"
+                value={c.showcase.story}
+                watches={watches.data}
+                onChange={(v) => set("showcase", { ...c.showcase, story: v })}
+              />
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Loading watches…</p>
+          )}
+        </Block>
+
         <Block title="Contacts" onReset={() => reset("contacts")}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="WhatsApp number" hint="Country code first, digits only: 923001234567">
@@ -480,6 +555,39 @@ function ContentForm({ initial, defaults }: { initial: SiteContent; defaults: Si
         </div>
       )}
     </form>
+  );
+}
+
+function WatchPick({
+  label,
+  value,
+  watches,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  watches: { id: string; name: string; hidden: boolean }[];
+  onChange: (id: string) => void;
+}) {
+  return (
+    <label className="block text-xs text-muted-foreground">
+      {label}
+      <select
+        className={cn(input, "mt-1")}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {!watches.some((w) => w.id === value) && (
+          <option value={value}>{value || "Choose…"}</option>
+        )}
+        {watches.map((w) => (
+          <option key={w.id} value={w.id}>
+            {w.name}
+            {w.hidden ? " (hidden)" : ""}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

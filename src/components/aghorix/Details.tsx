@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { WATCH_SHADOW, cutout } from "./Stage";
+import { DEFAULT_CONTENT, SHOWCASE, showcaseWatch } from "./shop-content";
 
 const d = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as React.CSSProperties;
 
@@ -59,6 +60,7 @@ function Feature({
 }
 
 export function Details() {
+  const shown = showcaseWatch(SHOWCASE.details, DEFAULT_CONTENT.showcase.details);
   return (
     <section
       id="details"
@@ -100,8 +102,8 @@ export function Details() {
             </div>
             <div className="absolute left-1/2 top-1/2 aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 stage-circle-silver rounded-full" />
             <img
-              src={cutout("/black-tonneau.jpg")}
-              alt="AG HORIX Obsidian Tonneau, open-worked dial"
+              src={cutout(shown.image)}
+              alt={`AG HORIX ${shown.name}`}
               loading="lazy"
               draggable={false}
               className={cn(

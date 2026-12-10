@@ -414,6 +414,13 @@ export const adminSaveContent = createServerFn({ method: "POST" })
     z.object({
       announcements: z.array(z.string().max(80)).max(6),
       heroOrder: z.array(z.string().max(60)).max(20),
+      showcase: z.object({
+        automatic: z.object({ watch: z.string().max(60), title: z.string().trim().max(24) }),
+        jewellery: z.object({ watch: z.string().max(60), title: z.string().trim().max(24) }),
+        every: z.array(z.string().max(60)).min(1).max(3),
+        details: z.string().max(60),
+        story: z.string().max(60),
+      }),
       contacts: z.object({
         whatsapp: z.string().max(20),
         whatsappDisplay: z.string().max(30),

@@ -136,7 +136,7 @@ export function Header({
             href="/track"
             aria-label="Track your order"
             title="Track your order"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-gold text-[13px] font-medium text-on-gold transition min-[400px]:h-11 min-[400px]:w-11 sm:mr-1 sm:w-auto sm:border sm:border-foreground/20 sm:bg-transparent sm:px-4 sm:text-foreground sm:hover:border-gold sm:hover:text-gold-ink md:h-10"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-gold text-[13px] font-medium text-on-gold transition min-[400px]:h-11 min-[400px]:w-11 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.5)] hover:bg-gold-soft sm:mr-1 sm:w-auto sm:px-4 sm:font-semibold md:h-10"
           >
             <PackageSearch className="h-[18px] w-[18px]" />
             <span className="hidden sm:inline">Track order</span>

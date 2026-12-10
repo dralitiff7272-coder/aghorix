@@ -3,7 +3,7 @@
 // The `let` exports and mutable arrays are deliberate, so every importer sees the change.
 
 import type { PolicyKey } from "./store";
-import { DEFAULT_CONTACTS, setContacts, type Contacts } from "./watches";
+import { DEFAULT_CONTACTS, setContacts, WATCHES, type Contacts, type Watch } from "./watches";
 
 export const ANNOUNCEMENTS = [
   "Free delivery all over Pakistan",
@@ -155,11 +155,36 @@ export const POLICIES: Record<PolicyKey, { title: string; body: string[] }> = {
   },
 };
 
+/** The watches pictured outside the hero slideshow: the three line cards under the hero, the
+ *  scroll story ("Every detail") and the "Not just what you wear" band. Watch ids; a missing or
+ *  hidden watch falls back to the default. */
+export type Showcase = {
+  automatic: { watch: string; title: string };
+  jewellery: { watch: string; title: string };
+  every: string[];
+  details: string;
+  story: string;
+};
+export const SHOWCASE: Showcase = {
+  automatic: { watch: "obsidian-tonneau", title: "Obsidian" },
+  jewellery: { watch: "violetta-fluted", title: "Lumière" },
+  every: ["aurum-octa", "azure-facet", "lumiere-pave"],
+  details: "obsidian-tonneau",
+  story: "violetta-fluted",
+};
+
+/** A showcase watch by id; a missing or hidden one gives way to `fallback`, then any visible watch. */
+export function showcaseWatch(id: string, fallback: string): Watch {
+  const visible = (x: string) => WATCHES.find((w) => w.id === x && !w.hidden);
+  return visible(id) ?? visible(fallback) ?? WATCHES.find((w) => !w.hidden) ?? WATCHES[0]!;
+}
+
 /* ---------------- Editable from the admin panel ---------------- */
 
 export type SiteContent = {
   announcements: string[];
   heroOrder: string[];
+  showcase: Showcase;
   contacts: Contacts;
   faq: { q: string; a: string }[];
   policies: Record<PolicyKey, { title: string; body: string[] }>;
@@ -174,6 +199,7 @@ export type SiteContent = {
 export const DEFAULT_CONTENT: SiteContent = structuredClone({
   announcements: ANNOUNCEMENTS,
   heroOrder: HERO_ORDER,
+  showcase: SHOWCASE,
   contacts: DEFAULT_CONTACTS,
   faq: FAQ,
   policies: POLICIES,
@@ -194,6 +220,12 @@ export function applySiteContent(c: Partial<SiteContent> | null | undefined) {
   const v: SiteContent = { ...DEFAULT_CONTENT, ...c };
   refill(ANNOUNCEMENTS, v.announcements.filter(Boolean));
   refill(HERO_ORDER, v.heroOrder);
+  const sc = { ...DEFAULT_CONTENT.showcase, ...v.showcase };
+  SHOWCASE.automatic = { ...DEFAULT_CONTENT.showcase.automatic, ...sc.automatic };
+  SHOWCASE.jewellery = { ...DEFAULT_CONTENT.showcase.jewellery, ...sc.jewellery };
+  SHOWCASE.every = [...sc.every];
+  SHOWCASE.details = sc.details;
+  SHOWCASE.story = sc.story;
   setContacts(v.contacts);
   refill(FAQ, v.faq);
   for (const k of Object.keys(POLICIES) as PolicyKey[]) {

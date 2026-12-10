@@ -12,7 +12,7 @@ import {
 } from "./watches";
 import { GmailIcon, SocialIcons, WHATSAPP_BG, WhatsAppIcon } from "./social";
 import { TONE_TEXT, WatchStage, WATCH_SHADOW, cutout, type Tone } from "./Stage";
-import { HERO_ORDER } from "./shop-content";
+import { DEFAULT_CONTENT, HERO_ORDER, SHOWCASE, showcaseWatch } from "./shop-content";
 
 /** The hero's watches, in the order set on the admin panel's Site content page. */
 const heroSlides = () => {
@@ -276,35 +276,44 @@ export function Hero({ onView }: { onView: (w: Watch, from?: Element | null) => 
  *  (capped by the width on narrow phones) and come out the same on every tile. */
 const TILE_DISC = "w-[min(86cqw,80cqh)]";
 
-const TILES: {
+type Tile = {
   family: CollectionFilter;
   title: string;
   sub: string;
   tone: Tone;
   images: string[];
-}[] = [
-  {
-    family: "Automatic",
-    title: "Obsidian",
-    sub: "Automatic",
-    tone: "charcoal",
-    images: ["/black-tonneau.jpg"],
-  },
-  {
-    family: "Jewellery",
-    title: "Lumière",
-    sub: "Jewellery",
-    tone: "grey",
-    images: ["/violet-dial.jpg"],
-  },
-  {
-    family: null,
-    title: "Every",
-    sub: "watch",
-    tone: "charcoal",
-    images: ["/gold-black.jpg", "/blue-elegance.jpg", "/crystal-silver.jpg"],
-  },
-];
+};
+
+/** The three cards, with the watches and titles chosen in the admin panel (Site text → Showcase). */
+function tiles(): Tile[] {
+  const d = DEFAULT_CONTENT.showcase;
+  const every = [...new Set(SHOWCASE.every)]
+    .map((id) => WATCHES.find((w) => w.id === id && !w.hidden)?.image)
+    .filter((x): x is string => !!x);
+  return [
+    {
+      family: "Automatic",
+      title: SHOWCASE.automatic.title || d.automatic.title,
+      sub: "Automatic",
+      tone: "charcoal",
+      images: [showcaseWatch(SHOWCASE.automatic.watch, d.automatic.watch).image],
+    },
+    {
+      family: "Jewellery",
+      title: SHOWCASE.jewellery.title || d.jewellery.title,
+      sub: "Jewellery",
+      tone: "grey",
+      images: [showcaseWatch(SHOWCASE.jewellery.watch, d.jewellery.watch).image],
+    },
+    {
+      family: null,
+      title: "Every",
+      sub: "watch",
+      tone: "charcoal",
+      images: every.length ? every : d.every.map((id) => showcaseWatch(id, id).image),
+    },
+  ];
+}
 
 /** Three lines into the collection; each opens it already filtered. */
 export function SeriesTiles({ onPick }: { onPick: (f: CollectionFilter) => void }) {
@@ -315,7 +324,7 @@ export function SeriesTiles({ onPick }: { onPick: (f: CollectionFilter) => void 
       className="relative scroll-mt-20 px-6 pb-8 pt-16 md:px-10 md:pt-24"
     >
       <div className="mx-auto grid max-w-[1440px] gap-4 md:grid-cols-[1.25fr_1fr_1fr] md:gap-5">
-        {TILES.map((t, i) => {
+        {tiles().map((t, i) => {
           const lift =
             "transition-transform duration-[1.4s] ease-out-expo group-hover:-translate-y-[calc(50%+10px)]";
           const label = (
@@ -345,7 +354,7 @@ export function SeriesTiles({ onPick }: { onPick: (f: CollectionFilter) => void 
           );
           return (
             <button
-              key={t.title}
+              key={i}
               onClick={() => onPick(t.family)}
               data-reveal
               style={{ "--reveal-delay": `${i * 120}ms` } as React.CSSProperties}
