@@ -129,7 +129,7 @@ You need a free Cloudflare account. Run these commands from the project folder.
 | Workers    | 100,000 requests a day                         | Thousands of visitors a day              |
 | D1         | 500 MB, 5M row reads and 100k row writes a day | About 250,000 orders of space            |
 | R2         | 10 GB, 1M writes and 10M reads a month         | Thousands of photos and years of backups |
-| Gmail SMTP | About 500 emails a day                         | One alert per order, plus sign-in codes  |
+| Resend     | 3,000 emails a month, 100 a day (free plan)    | Order emails from orders@aghorixpk.com; Gmail SMTP is the fallback |
 
 ## Hosting note
 
