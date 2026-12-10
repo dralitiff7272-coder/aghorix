@@ -22,6 +22,9 @@
       "bucket_name": "aghorix-media",
     },
   ],
+  // Email from orders@aghorixpk.com (Cloudflare Email Service; the domain is onboarded for
+  // sending, with SPF, DKIM and DMARC records on cf-bounce.aghorixpk.com and _dmarc).
+  "send_email": [{ "name": "EMAIL" }],
   // The shop's own domain (bought at Spaceship, nameservers pointed to Cloudflare).
   "routes": [
     { "pattern": "aghorixpk.com", "custom_domain": true },

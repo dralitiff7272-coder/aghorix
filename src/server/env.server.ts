@@ -35,8 +35,22 @@ export interface R2Bucket {
   delete(key: string): Promise<void>;
 }
 
+/** Cloudflare Email Service binding (wrangler.jsonc → send_email). */
+export interface EmailBinding {
+  send(message: {
+    from: string | { email: string; name: string };
+    to: string;
+    subject: string;
+    text?: string;
+    html?: string;
+    replyTo?: string;
+  }): Promise<{ messageId: string }>;
+}
+
 export type Env = {
   DB?: D1Database;
+  /** Sends from the shop's own domain (orders@aghorixpk.com). */
+  EMAIL?: EmailBinding;
   /** R2 bucket for watch photos and daily backups. */
   MEDIA?: R2Bucket;
   /** Comma-separated emails that are always owners of the admin panel. */
